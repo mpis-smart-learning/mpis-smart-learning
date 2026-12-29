@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPIS Student Login</title>
+<style>
+body{font-family:Arial;background:#eef3fa;margin:0;padding:20px}
+.box{max-width:420px;margin:40px auto;background:white;padding:25px;border-radius:15px;box-shadow:0 4px 15px #ccd}
+h2{text-align:center;color:#123d75}
+p{text-align:center;color:#555}
+input,button{width:100%;padding:13px;margin:9px 0;box-sizing:border-box;border-radius:7px}
+input{border:1px solid #bbb}
+button{background:#123d75;color:white;border:0;font-size:16px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>MPIS SMART LEARNING</h2>
+<p>Student Login Portal</p>
+<form id="loginForm">
+<input type="tel" id="mobile" placeholder="Mobile Number" pattern="[0-9]{10}" maxlength="10" required>
+<input type="email" id="email" placeholder="Gmail Address" required>
+<input type="password" id="password" placeholder="Password" required>
+<button type="submit">Login</button>
+</form>
+<p id="message"></p>
+</div>
+<script>
+document.getElementById("loginForm").addEventListener("submit",function(e){
+e.preventDefault();
+document.getElementById("message").textContent=
+"Login सुविधा अभी तैयार की जा रही है।";
+});
+</script>
+</body>
+</html>

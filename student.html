@@ -1,35 +1,220 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MPIS Student Login</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPIS SMART LEARNING - Student Login</title>
 <style>
-body{font-family:Arial;background:#eef3fa;margin:0;padding:20px}
-.box{max-width:420px;margin:40px auto;background:white;padding:25px;border-radius:15px;box-shadow:0 4px 15px #ccd}
-h2{text-align:center;color:#123d75}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#eef3f9;font-family:Arial,sans-serif}
+.container{max-width:450px;margin:25px auto;background:white;padding:24px;border-radius:14px;box-shadow:0 4px 18px #0002}
+h2{text-align:center;color:#123d70}
 p{text-align:center;color:#555}
-input,button{width:100%;padding:13px;margin:9px 0;box-sizing:border-box;border-radius:7px}
-input{border:1px solid #bbb}
-button{background:#123d75;color:white;border:0;font-size:16px}
+input,button{width:100%;padding:13px;margin:9px 0;border:1px solid #ccc;border-radius:7px;font-size:16px}
+button{background:#123d70;color:white;border:0;font-weight:bold;cursor:pointer}
+.logout{background:#b3261e}
+#dashboard,#changeBox{display:none}
+#message{color:#b00020;text-align:center;overflow-wrap:anywhere}
+.info{background:#eef5ff;padding:14px;border-radius:8px;margin:12px 0}
 </style>
 </head>
 <body>
-<div class="box">
+<div class="container">
+
 <h2>MPIS SMART LEARNING</h2>
-<p>विद्यार्थी लॉगिन</p>
-<form id="loginForm">
-<input type="tel" id="mobile" placeholder="10 अंकों का मोबाइल नंबर" pattern="[0-9]{10}" maxlength="10" required>
-<input type="password" id="password" placeholder="पासवर्ड" required>
-<button type="submit">Login</button>
-</form>
-<p id="message"></p>
+<p>विद्यार्थी Login Portal</p>
+
+<div id="loginBox">
+<input id="phone" type="tel" inputmode="numeric"
+placeholder="10 अंकों का मोबाइल नंबर" maxlength="10">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" onclick="login()">Login करें</button>
 </div>
-<script>
-document.getElementById("loginForm").addEventListener("submit",function(e){
-e.preventDefault();
-document.getElementById("message").textContent=
-"Login सुविधा तैयार की जा रही है।";
+
+<div id="message"></div>
+
+<div id="dashboard">
+<h3>स्वागत है!</h3>
+<div class="info">
+<p><b>विद्यार्थी:</b> <span id="studentName"></span></p>
+<p><b>Student ID:</b> <span id="studentId"></span></p>
+<p><b>Branch:</b> <span id="studentBranch"></span></p>
+<p><b>Class:</b> <span id="studentClass"></span></p>
+<p><b>Status:</b> Approved</p>
+</div>
+
+<button onclick="showPasswordBox()">Change Password</button>
+
+<div id="changeBox">
+<h3>Password बदलें</h3>
+<input id="newPassword" type="password" placeholder="नया Password (कम से कम 6 अक्षर)">
+<input id="confirmPassword" type="password" placeholder="नया Password दोबारा लिखें">
+<button onclick="changePassword()">Password Save करें</button>
+</div>
+
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getAuth, signInWithEmailAndPassword,
+ onAuthStateChanged, updatePassword, signOut
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ getFirestore, doc, getDoc
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+ authDomain: "mpis-smart-learning.firebaseapp.com",
+ projectId: "mpis-smart-learning",
+ storageBucket: "mpis-smart-learning.firebasestorage.app",
+ messagingSenderId: "86238703214",
+ appId: "1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const loginBox = document.getElementById("loginBox");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+const loginBtn = document.getElementById("loginBtn");
+
+let currentStudent = null;
+
+function showMessage(text){
+ message.textContent = text;
+}
+
+async function checkStudent(user){
+ try {
+   const snap = await getDoc(doc(db,"students",user.uid));
+
+   if(!snap.exists()){
+     await signOut(auth);
+     showMessage("विद्यार्थी का रिकॉर्ड नहीं मिला।");
+     return;
+   }
+
+   const data = snap.data();
+
+   if(data.status !== "approved"){
+     await signOut(auth);
+     showMessage(
+       data.status === "pending"
+       ? "आपका Registration अभी Approval Pending है। MPIS Team से संपर्क करें।"
+       : "आपका Registration स्वीकृत नहीं है। MPIS Team से संपर्क करें।"
+     );
+     return;
+   }
+
+   currentStudent = data;
+
+   document.getElementById("studentName").textContent = data.name || "";
+   document.getElementById("studentId").textContent = data.studentId || "";
+   document.getElementById("studentBranch").textContent = data.branch || "";
+   document.getElementById("studentClass").textContent = data.class || "";
+
+   loginBox.style.display = "none";
+   dashboard.style.display = "block";
+   showMessage("");
+
+ } catch(error) {
+   showMessage("विद्यार्थी जानकारी नहीं खुली। Internet या Firebase Rules जाँचें।");
+   await signOut(auth);
+ }
+}
+
+window.login = async function(){
+ const phone = document.getElementById("phone").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!/^[0-9]{10}$/.test(phone)){
+   showMessage("सही 10 अंकों का मोबाइल नंबर डालें।");
+   return;
+ }
+ if(!password){
+   showMessage("Password डालें।");
+   return;
+ }
+
+ loginBtn.disabled = true;
+ loginBtn.textContent = "Login हो रहा है...";
+ showMessage("");
+
+ try {
+   const email = phone + "@mpis-smart-learning.firebaseapp.com";
+   const result = await signInWithEmailAndPassword(auth,email,password);
+   await checkStudent(result.user);
+ } catch(error) {
+   if(error.code === "auth/invalid-credential" ||
+      error.code === "auth/user-not-found" ||
+      error.code === "auth/wrong-password"){
+     showMessage("मोबाइल नंबर या Password गलत है।");
+   } else {
+     showMessage("Login नहीं हुआ: " + error.message);
+   }
+ } finally {
+   loginBtn.disabled = false;
+   loginBtn.textContent = "Login करें";
+ }
+};
+
+window.showPasswordBox = function(){
+ const box = document.getElementById("changeBox");
+ box.style.display = box.style.display === "block" ? "none" : "block";
+};
+
+window.changePassword = async function(){
+ const p1 = document.getElementById("newPassword").value;
+ const p2 = document.getElementById("confirmPassword").value;
+
+ if(p1.length < 6){
+   showMessage("Password कम से कम 6 अक्षरों का होना चाहिए।");
+   return;
+ }
+ if(p1 !== p2){
+   showMessage("दोनों Password एक जैसे नहीं हैं।");
+   return;
+ }
+
+ try {
+   await updatePassword(auth.currentUser,p1);
+   document.getElementById("newPassword").value = "";
+   document.getElementById("confirmPassword").value = "";
+   showMessage("आपका Password सफलतापूर्वक बदल गया!");
+ } catch(error) {
+   showMessage("Password नहीं बदला: " + error.message);
+ }
+};
+
+window.logout = async function(){
+ await signOut(auth);
+ currentStudent = null;
+ dashboard.style.display = "none";
+ loginBox.style.display = "block";
+ document.getElementById("password").value = "";
+ showMessage("आप Logout हो गए हैं।");
+};
+
+onAuthStateChanged(auth, async (user) => {
+ if(user){
+   await checkStudent(user);
+ } else {
+   dashboard.style.display = "none";
+   loginBox.style.display = "block";
+ }
 });
 </script>
 </body>

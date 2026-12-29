@@ -1,1 +1,735 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MPIS SMART LEARNING | MP International School</title>
+  <style>
+    :root {
+      --primary: #0f3d7a;
+      --primary-dark: #092752;
+      --accent: #f59e0b;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 24px 16px;
+      text-align: center;
+      box-shadow: 0 3px 12px rgba(9, 39, 82, 0.25);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(22px, 4vw, 32px);
+      letter-spacing: 0.5px;
+    }
+
+    header .society {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.9;
+      letter-spacing: 0.4px;
+    }
+
+    header .brand-badge {
+      display: inline-block;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    header .tagline {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    /* Navigation Tabs */
+    .nav-wrap {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    nav {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 12px;
+    }
+
+    nav button {
+      border: 1px solid transparent;
+      background: #f8fafc;
+      color: var(--primary);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    nav button.active,
+    nav button:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 14px 40px;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 20px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      color: var(--primary);
+      font-size: 20px;
+    }
+
+    .subtext {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Form Controls */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(15, 61, 122, 0.2);
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      margin-top: 14px;
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-sm {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 7px;
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #111827;
+    }
+
+    .message {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .message.ok {
+      display: block;
+      background: #dcfce7;
+      color: var(--success);
+      border: 1px solid #86efac;
+    }
+
+    .message.err {
+      display: block;
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fca5a5;
+    }
+
+    /* Feature & Content Cards */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .feature-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .feature-box .icon {
+      font-size: 26px;
+      margin-bottom: 6px;
+    }
+
+    .feature-box h3 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--primary);
+    }
+
+    .feature-box p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Video / Live / Notes Cards */
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .item-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 15px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: var(--primary);
+      margin-bottom: 8px;
+      width: fit-content;
+    }
+
+    .item-card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: #0f172a;
+    }
+
+    .item-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* Modal for Video Player */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 720px;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .modal-head button {
+      background: transparent;
+      border: 0;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .video-wrap {
+      position: relative;
+      padding-top: 56.25%;
+      background: #000;
+    }
+
+    .video-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 20px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+    }
+
+    /* Print Cleanly on A4 */
+    @media print {
+      .nav-wrap, .btn-primary, .btn-sm { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>MP INTERNATIONAL SCHOOL</h1>
+    <p class="society">Mohit Patel Education Society • MPIS Group</p>
+    <div class="brand-badge">MPIS SMART LEARNING</div>
+    <p class="tagline">शिक्षा • संस्कार • अनुशासन</p>
+  </header>
+
+  <div class="nav-wrap">
+    <nav>
+      <button class="active" onclick="showTab('home', this)">🏠 होम & रजिस्ट्रेशन</button>
+      <button onclick="showTab('videos', this)">🎥 Study Videos</button>
+      <button onclick="showTab('live', this)">👨‍🏫 Live Classes</button>
+      <button onclick="showTab('homework', this)">📝 Notes & Homework</button>
+    </nav>
+  </div>
+
+  <main>
+    <!-- HOME / REGISTRATION -->
+    <section id="home" class="tab-section active">
+      <div class="card">
+        <h2>विद्यार्थी पोर्टल</h2>
+        <p class="subtext">अपनी कक्षा और ब्रांच चुनकर ऑनलाइन पढ़ाई शुरू करें।</p>
+
+        <div class="grid-2">
+          <div>
+            <label for="studentName">विद्यार्थी का नाम *</label>
+            <input id="studentName" type="text" placeholder="जैसे: आरव पटेल" />
+          </div>
+          <div>
+            <label for="studentBranch">ब्रांच (Branch) *</label>
+            <select id="studentBranch">
+              <option value="">ब्रांच चुनें</option>
+              <option>Jhalon</option>
+              <option>Sasna Kalan</option>
+              <option>Somkheda</option>
+              <option>Hinauti</option>
+              <option>Taradehi</option>
+            </select>
+          </div>
+          <div>
+            <label for="studentClass">कक्षा (Class) *</label>
+            <select id="studentClass">
+              <option value="">कक्षा चुनें</option>
+              <option>Nursery</option>
+              <option>LKG</option>
+              <option>UKG</option>
+              <option>Class 1</option>
+              <option>Class 2</option>
+              <option>Class 3</option>
+              <option>Class 4</option>
+              <option>Class 5</option>
+              <option>Class 6</option>
+              <option>Class 7</option>
+              <option>Class 8</option>
+            </select>
+          </div>
+          <div>
+            <label for="studentPhone">मोबाइल नंबर *</label>
+            <input id="studentPhone" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" />
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="registerStudent()">Registration करें</button>
+        <div id="message" class="message"></div>
+      </div>
+
+      <div class="card">
+        <h2>हमारी सुविधाएँ</h2>
+        <p class="subtext">MPIS Smart Learning पर बच्चों के लिए उपलब्ध मुख्य सुविधाएँ</p>
+        <div class="features-grid">
+          <div class="feature-box">
+            <div class="icon">📚</div>
+            <h3>कक्षा अनुसार पढ़ाई</h3>
+            <p>Nursery से Class 8 तक विषय-वार सामग्री</p>
+          </div>
+          <div class="feature-box">
+            <div class="icon">🎥</div>
+            <h3>Study Videos</h3>
+            <p>आसान भाषा में रिकॉर्डेड क्लास वीडियो</p>
+          </div>
+          <div class="feature-box">
+            <div class="icon">📝</div>
+            <h3>Homework & Notes</h3>
+            <p>चैप्टर के PDF नोट्स और वर्कशीट</p>
+          </div>
+          <div class="feature-box">
+            <div class="icon">👨‍🏫</div>
+            <h3>Live Classes</h3>
+            <p>सीधे शिक्षक के साथ ऑनलाइन क्लास</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDY VIDEOS -->
+    <section id="videos" class="tab-section">
+      <div class="card">
+        <h2>🎥 Study Videos</h2>
+        <p class="subtext">अपनी कक्षा और विषय के अनुसार वीडियो चुनें और देखें।</p>
+
+        <div class="filter-bar">
+          <select id="videoClassFilter" onchange="renderVideos()">
+            <option value="All">सभी कक्षाएँ (All Classes)</option>
+            <option>Class 1</option>
+            <option>Class 2</option>
+            <option>Class 3</option>
+            <option>Class 5</option>
+            <option>Class 6</option>
+            <option>Class 7</option>
+          </select>
+          <select id="videoSubjectFilter" onchange="renderVideos()">
+            <option value="All">सभी विषय (All Subjects)</option>
+            <option>Math</option>
+            <option>English</option>
+            <option>Science</option>
+            <option>EVS</option>
+            <option>GK</option>
+            <option>Sanskrit</option>
+          </select>
+        </div>
+
+        <div id="videoList" class="item-grid"></div>
+      </div>
+    </section>
+
+    <!-- LIVE CLASSES -->
+    <section id="live" class="tab-section">
+      <div class="card">
+        <h2>👨‍🏫 Live Classes Schedule</h2>
+        <p class="subtext">समय पर नीचे दिए गए Join बटन पर क्लिक करके Live Class से जुड़ें।</p>
+        <div class="item-grid">
+          <div class="item-card">
+            <div>
+              <span class="tag">Class 1 - 3 • 09:00 AM</span>
+              <h3>English Reading & Phonics</h3>
+              <p>सोमवार से शनिवार • Google Meet</p>
+            </div>
+            <a class="btn-sm btn-accent" href="https://meet.google.com/" target="_blank" rel="noopener">Join Live Class</a>
+          </div>
+          <div class="item-card">
+            <div>
+              <span class="tag">Class 4 - 5 • 10:00 AM</span>
+              <h3>Math Basic Concepts</h3>
+              <p>सोमवार से शनिवार • Google Meet</p>
+            </div>
+            <a class="btn-sm btn-accent" href="https://meet.google.com/" target="_blank" rel="noopener">Join Live Class</a>
+          </div>
+          <div class="item-card">
+            <div>
+              <span class="tag">Class 6 - 8 • 11:00 AM</span>
+              <h3>Science & Grammar Revision</h3>
+              <p>सोमवार से शनिवार • Google Meet</p>
+            </div>
+            <a class="btn-sm btn-accent" href="https://meet.google.com/" target="_blank" rel="noopener">Join Live Class</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOMEWORK & NOTES -->
+    <section id="homework" class="tab-section">
+      <div class="card">
+        <h2>📝 Homework & Notes (PDF)</h2>
+        <p class="subtext">यहाँ से विद्यार्थी अपनी कक्षा के नोट्स और होमवर्क देख सकते हैं।</p>
+        <div class="item-grid">
+          <div class="item-card">
+            <div>
+              <span class="tag">Class 1 • EVS & GK</span>
+              <h3>Our Helpers & Good Habits</h3>
+              <p>Worksheet • Revision Notes</p>
+            </div>
+            <button class="btn-sm" onclick="alert('PDF लिंक यहाँ जोड़ें (Google Drive link)।')">Open PDF</button>
+          </div>
+          <div class="item-card">
+            <div>
+              <span class="tag">Class 5 • English</span>
+              <h3>Grammar Practice Sheet</h3>
+              <p>Noun, Pronoun & Tenses</p>
+            </div>
+            <button class="btn-sm" onclick="alert('PDF लिंक यहाँ जोड़ें (Google Drive link)।')">Open PDF</button>
+          </div>
+          <div class="item-card">
+            <div>
+              <span class="tag">Class 7 • Science</span>
+              <h3>Chapter Notes & Important Questions</h3>
+              <p>Half-Yearly Revision</p>
+            </div>
+            <button class="btn-sm" onclick="alert('PDF लिंक यहाँ जोड़ें (Google Drive link)।')">Open PDF</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Video Modal -->
+  <div id="videoModal" class="modal" onclick="closeModal(event)">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modalTitle">Video Lecture</span>
+        <button onclick="forceCloseModal()" aria-label="Close">×</button>
+      </div>
+      <div class="video-wrap">
+        <iframe id="videoFrame" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 MPIS GROUP | MP INTERNATIONAL SCHOOL — MPIS SMART LEARNING
+  </footer>
+
+  <script>
+    // Sample video list (Yahan aap apni YouTube video IDs replace kar sakte hain)
+    const videosData = [
+      {
+        title: "Addition & Subtraction Made Easy",
+        cls: "Class 1",
+        subject: "Math",
+        teacher: "MPIS Primary Faculty",
+        youtubeId: "dQw4w9WgXcQ"
+      },
+      {
+        title: "Parts of Speech Basics",
+        cls: "Class 5",
+        subject: "English",
+        teacher: "MPIS English Faculty",
+        youtubeId: "dQw4w9WgXcQ"
+      },
+      {
+        title: "Plants & Photosynthesis",
+        cls: "Class 6",
+        subject: "Science",
+        teacher: "MPIS Science Faculty",
+        youtubeId: "dQw4w9WgXcQ"
+      },
+      {
+        title: "Sanskrit Shlok & Meaning",
+        cls: "Class 7",
+        subject: "Sanskrit",
+        teacher: "MPIS Sanskrit Faculty",
+        youtubeId: "dQw4w9WgXcQ"
+      },
+      {
+        title: "My Family & Environment",
+        cls: "Class 2",
+        subject: "EVS",
+        teacher: "MPIS Primary Faculty",
+        youtubeId: "dQw4w9WgXcQ"
+      },
+      {
+        title: "General Knowledge Quiz Prep",
+        cls: "Class 3",
+        subject: "GK",
+        teacher: "MPIS Faculty",
+        youtubeId: "dQw4w9WgXcQ"
+      }
+    ];
+
+    function showTab(tabId, btn) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function registerStudent() {
+      const name = document.getElementById('studentName').value.trim();
+      const branch = document.getElementById('studentBranch').value;
+      const cls = document.getElementById('studentClass').value;
+      const phone = document.getElementById('studentPhone').value.trim();
+      const msg = document.getElementById('message');
+
+      if (!name || !branch || !cls || !phone) {
+        msg.className = 'message err';
+        msg.textContent = 'कृपया नाम, ब्रांच, कक्षा और मोबाइल नंबर सभी जानकारी भरें।';
+        return;
+      }
+
+      if (!/^\d{10}$/.test(phone)) {
+        msg.className = 'message err';
+        msg.textContent = 'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।';
+        return;
+      }
+
+      const studentData = { name, branch, cls, phone, date: new Date().toLocaleDateString('hi-IN') };
+      localStorage.setItem('mpis_student', JSON.stringify(studentData));
+
+      msg.className = 'message ok';
+      msg.textContent = `धन्यवाद ${name}! आपका रजिस्ट्रेशन (${cls}, ${branch}) सुरक्षित हो गया है। अब आप ऊपर से Study Videos और Live Classes देख सकते हैं।`;
+    }
+
+    function renderVideos() {
+      const clsFilter = document.getElementById('videoClassFilter').value;
+      const subFilter = document.getElementById('videoSubjectFilter').value;
+      const container = document.getElementById('videoList');
+
+      const filtered = videosData.filter(v =>
+        (clsFilter === 'All' || v.cls === clsFilter) &&
+        (subFilter === 'All' || v.subject === subFilter)
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = '<p class="subtext">इस फ़िल्टर के लिए अभी कोई वीडियो उपलब्ध नहीं है।</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(v => `
+        <div class="item-card">
+          <div>
+            <span class="tag">${v.cls} • ${v.subject}</span>
+            <h3>${v.title}</h3>
+            <p>${v.teacher}</p>
+          </div>
+          <button class="btn-sm" onclick="openVideo('${v.title}', '${v.youtubeId}')">▶ वीडियो देखें</button>
+        </div>
+      `).join('');
+    }
+
+    function openVideo(title, ytId) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('videoFrame').src = `https://www.youtube.com/embed/${ytId}?autoplay=1`;
+      document.getElementById('videoModal').classList.add('open');
+    }
+
+    function forceCloseModal() {
+      document.getElementById('videoFrame').src = '';
+      document.getElementById('videoModal').classList.remove('open');
+    }
+
+    function closeModal(e) {
+      if (e.target.id === 'videoModal') forceCloseModal();
+    }
+
+    // Load saved student info if available
+    window.onload = function () {
+      renderVideos();
+      const saved = localStorage.getItem('mpis_student');
+      if (saved) {
+        const s = JSON.parse(saved);
+        document.getElementById('studentName').value = s.name || '';
+        document.getElementById('studentBranch').value = s.branch || '';
+        document.getElementById('studentClass').value = s.cls || '';
+        document.getElementById('studentPhone').value = s.phone || '';
+      }
+    };
+  </script>
+</body>
+</html>
 

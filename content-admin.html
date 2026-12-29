@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPIS Director Content Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f9;font-family:Arial,sans-serif;color:#172b45}
+header{background:#123d70;color:white;text-align:center;padding:20px}
+.container{max-width:750px;margin:18px auto;padding:12px}
+.panel{background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 3px 12px #0001}
+input,select,textarea,button{width:100%;padding:13px;margin:8px 0;border:1px solid #ccc;border-radius:7px;font-size:15px}
+textarea{min-height:75px}
+button{background:#123d70;color:white;border:0;font-weight:bold;cursor:pointer}
+.delete{background:#b3261e}
+#dashboard{display:none}
+#message{text-align:center;color:#b00020;overflow-wrap:anywhere}
+.item{border:1px solid #ddd;border-radius:9px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.small{color:#667085;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>MPIS SMART LEARNING</h2>
+<p>Director Content Management</p>
+</header>
+
+<div class="container">
+
+<div class="panel" id="loginBox">
+<h3>Director Login</h3>
+<input id="email" type="email" placeholder="Director Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login करें</button>
+<div id="message"></div>
+</div>
+
+<div id="dashboard">
+
+<div class="panel">
+<h3>📚 नई Study सामग्री जोड़ें</h3>
+
+<label>सामग्री का प्रकार</label>
+<select id="type">
+<option value="video">Study Videos</option>
+<option value="live">Live Classes</option>
+<option value="notes">PDF Notes</option>
+<option value="homework">Homework</option>
+<option value="assignment">Assignments</option>
+<option value="result">Results</option>
+</select>
+
+<label>School Branch</label>
+<select id="branch">
+<option value="Jhalon">MPIS Jhalon</option>
+<option value="Sasna Kalan">MPIS Sasna Kalan</option>
+<option value="Somkheda">MPIS Somkheda</option>
+<option value="Hinoti">MPIS Hinoti</option>
+</select>
+
+<label>Class</label>
+<select id="class">
+<option>Nursery</option>
+<option>LKG</option>
+<option>UKG</option>
+<option>1</option><option>2</option><option>3</option>
+<option>4</option><option>5</option><option>6</option>
+<option>7</option><option>8</option><option>9</option>
+<option>10</option><option>11</option><option>12</option>
+</select>
+
+<label>Title / विषय</label>
+<input id="title" placeholder="जैसे: Hindi Chapter 1">
+
+<label>जानकारी / Description</label>
+<textarea id="description" placeholder="पाठ या Homework की जानकारी लिखें"></textarea>
+
+<label>Video / PDF / Live Class Link</label>
+<input id="url" type="url" placeholder="https://...">
+
+<p class="small">संबंधित YouTube या Google Drive लिंक यहाँ डालें। Homework और Assignment में भी निर्देश या सामग्री का लिंक दे सकते हैं।</p>
+
+<button id="saveBtn">सामग्री Save करें</button>
+<div id="saveMessage"></div>
+</div>
+
+<div class="panel">
+<h3>📋 पहले से जोड़ी गई सामग्री</h3>
+<button id="refreshBtn">Refresh List</button>
+<div id="contentList">Loading...</div>
+</div>
+
+<div class="panel">
+<button id="logoutBtn" class="delete">Director Logout</button>
+</div>
+
+</div>
+</div>
+
+<script type="module">
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ getFirestore,collection,addDoc,getDocs,deleteDoc,
+ doc,serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+ authDomain:"mpis-smart-learning.firebaseapp.com",
+ projectId:"mpis-smart-learning",
+ storageBucket:"mpis-smart-learning.firebasestorage.app",
+ messagingSenderId:"86238703214",
+ appId:"1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+const DIRECTOR_UID="WcOHu1Zt9pasZ3nNE15spOZrmfO2";
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+
+function showMessage(id,text){
+ $(id).textContent=text;
+}
+
+function isDirector(user){
+ return user && user.uid===DIRECTOR_UID;
+}
+
+$("loginBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim();
+ const password=$("password").value;
+
+ if(!email || !password){
+   showMessage("message","Email और Password डालें।");
+   return;
+ }
+
+ $("loginBtn").disabled=true;
+ showMessage("message","Login हो रहा है...");
+
+ try{
+   const result=await signInWithEmailAndPassword(auth,email,password);
+
+   if(!isDirector(result.user)){
+     await signOut(auth);
+     showMessage("message","यह Login केवल Director के लिए है।");
+     return;
+   }
+
+   $("loginBox").style.display="none";
+   $("dashboard").style.display="block";
+   showMessage("message","");
+   await loadContent();
+
+ }catch(e){
+   showMessage("message","Login नहीं हुआ: "+e.message);
+ }finally{
+   $("loginBtn").disabled=false;
+ }
+});
+
+$("saveBtn").addEventListener("click",async()=>{
+ const user=auth.currentUser;
+
+ if(!isDirector(user)){
+   showMessage("saveMessage","Director Login आवश्यक है।");
+   return;
+ }
+
+ const type=$("type").value;
+ const branch=$("branch").value;
+ const studentClass=$("class").value;
+ const title=$("title").value.trim();
+ const description=$("description").value.trim();
+ const url=$("url").value.trim();
+
+ if(!title){
+   showMessage("saveMessage","Title लिखना जरूरी है।");
+   return;
+ }
+
+ if(url){
+   try{
+     const parsed=new URL(url);
+     if(parsed.protocol!=="https:"){
+       showMessage("saveMessage","केवल सुरक्षित HTTPS लिंक डालें।");
+       return;
+     }
+   }catch(e){
+     showMessage("saveMessage","सही Link डालें।");
+     return;
+   }
+ }
+
+ $("saveBtn").disabled=true;
+ showMessage("saveMessage","Save हो रहा है...");
+
+ try{
+   await addDoc(collection(db,"learningContent"),{
+     type:type,
+     branch:branch,
+     class:studentClass,
+     title:title,
+     description:description,
+     url:url,
+     active:true,
+     createdAt:serverTimestamp(),
+     createdBy:user.uid
+   });
+
+   showMessage("saveMessage","सामग्री सफलतापूर्वक Save हो गई!");
+
+   $("title").value="";
+   $("description").value="";
+   $("url").value="";
+
+   await loadContent();
+
+ }catch(e){
+   showMessage("saveMessage","Save नहीं हुआ: "+e.message);
+ }finally{
+   $("saveBtn").disabled=false;
+ }
+});
+
+async function loadContent(){
+ if(!isDirector(auth.currentUser))return;
+
+ $("contentList").textContent="Loading...";
+
+ try{
+   const snap=await getDocs(collection(db,"learningContent"));
+   const list=$("contentList");
+   list.replaceChildren();
+
+   if(snap.empty){
+     list.textContent="अभी कोई सामग्री नहीं जोड़ी गई है।";
+     return;
+   }
+
+   snap.forEach(item=>{
+     const d=item.data();
+     const card=document.createElement("div");
+     card.className="item";
+
+     const heading=document.createElement("b");
+     heading.textContent=d.title||"बिना Title";
+     card.appendChild(heading);
+
+     const info=document.createElement("p");
+     info.textContent=
+       "Type: "+(d.type||"")+" | Branch: "+(d.branch||"")+
+       " | Class: "+(d.class||"");
+     card.appendChild(info);
+
+     const desc=document.createElement("p");
+     desc.textContent=d.description||"";
+     card.appendChild(desc);
+
+     if(d.url){
+       try{
+         const parsed=new URL(d.url);
+         if(parsed.protocol==="https:"){
+           const a=document.createElement("a");
+           a.href=parsed.href;
+           a.target="_blank";
+           a.rel="noopener noreferrer";
+           a.textContent="Link खोलें";
+           card.appendChild(a);
+         }
+       }catch(e){}
+     }
+
+     const del=document.createElement("button");
+     del.className="delete";
+     del.textContent="Delete करें";
+     del.addEventListener("click",async()=>{
+       if(!confirm("क्या आप यह सामग्री Delete करना चाहते हैं?"))return;
+       try{
+         await deleteDoc(doc(db,"learningContent",item.id));
+         await loadContent();
+       }catch(e){
+         alert("Delete नहीं हुआ: "+e.message);
+       }
+     });
+
+     card.appendChild(del);
+     list.appendChild(card);
+   });
+
+ }catch(e){
+   $("contentList").textContent="List नहीं खुली: "+e.message;
+ }
+}
+
+$("refreshBtn").addEventListener("click",loadContent);
+
+$("logoutBtn").addEventListener("click",async()=>{
+ await signOut(auth);
+ $("dashboard").style.display="none";
+ $("loginBox").style.display="block";
+});
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+   if(isDirector(user)){
+     $("loginBox").style.display="none";
+     $("dashboard").style.display="block";
+     loadContent();
+   }else{
+     signOut(auth);
+   }
+ }else{
+   $("dashboard").style.display="none";
+   $("loginBox").style.display="block";
+ }
+});
+</script>
+</body>
+</html>

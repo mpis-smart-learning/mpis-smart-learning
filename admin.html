@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MPIS Director Dashboard</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#1e293b}
@@ -27,11 +29,13 @@ button{border:0;cursor:pointer;font-weight:bold}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .actions button{flex:1}
 .status{font-weight:bold}
+.student-id{background:#dcfce7;color:#166534;padding:10px;border-radius:7px;font-weight:bold;overflow-wrap:anywhere}
 .hidden{display:none}
-#message{padding:10px;border-radius:7px;margin-top:10px}
+#loginMessage{padding:10px}
 @media(max-width:500px){main{padding:8px}.card{padding:13px}}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -80,7 +84,7 @@ button{border:0;cursor:pointer;font-weight:bold}
 <div class="card">
 <h2>Student Registration Records</h2>
 
-<input id="search" placeholder="नाम या मोबाइल नंबर खोजें">
+<input id="search" placeholder="नाम, मोबाइल या Student ID खोजें">
 
 <select id="filter">
 <option value="all">सभी आवेदन</option>
@@ -114,9 +118,11 @@ import {
  getDocs,
  updateDoc,
  doc,
- serverTimestamp
+ serverTimestamp,
+ runTransaction
 }
 from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
 
 const firebaseConfig = {
  apiKey: "AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
@@ -140,6 +146,9 @@ const studentList = document.getElementById("studentList");
 
 let students = [];
 
+
+/* DIRECTOR LOGIN */
+
 document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
@@ -155,7 +164,9 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
  }
 });
 
+
 onAuthStateChanged(auth,async user=>{
+
  if(!user){
   loginSection.classList.remove("hidden");
   dashboard.classList.add("hidden");
@@ -171,13 +182,20 @@ onAuthStateChanged(auth,async user=>{
  loginSection.classList.add("hidden");
  dashboard.classList.remove("hidden");
  await loadStudents();
+
 });
 
+
+/* STUDENT LIST */
+
 async function loadStudents(){
+
  studentList.textContent = "Loading...";
 
  try{
+
   const snapshot = await getDocs(collection(db,"students"));
+
   students = snapshot.docs.map(item=>({
    id:item.id,
    ...item.data()
@@ -187,32 +205,197 @@ async function loadStudents(){
   renderStudents();
 
  }catch(error){
+
   console.error(error);
   studentList.textContent = "डेटा लोड नहीं हुआ। Firebase Rules जाँचें।";
+
  }
+
 }
+
 
 function updateSummary(){
+
  document.getElementById("total").textContent=students.length;
+
  document.getElementById("pending").textContent=
-  students.filter(s=>s.status==="pending").length;
+ students.filter(s=>s.status==="pending").length;
+
  document.getElementById("approved").textContent=
-  students.filter(s=>s.status==="approved").length;
+ students.filter(s=>s.status==="approved").length;
+
  document.getElementById("rejected").textContent=
-  students.filter(s=>s.status==="rejected").length;
+ students.filter(s=>s.status==="rejected").length;
+
 }
 
+
+/* STUDENT ID GENERATOR */
+
+function getBranchCode(branch){
+
+ const codes = {
+  "Jhalon":"J",
+  "Sasna Kalan":"S",
+  "Somkheda":"M",
+  "Hinoti":"H"
+ };
+
+ return codes[branch] || null;
+
+}
+
+
+function getAdmissionYear(student){
+
+ if(student.createdAt && typeof student.createdAt.toDate === "function"){
+  return student.createdAt.toDate().getFullYear();
+ }
+
+ return new Date().getFullYear();
+
+}
+
+
+/* APPROVE + AUTOMATIC ID */
+
+async function approveStudent(studentDocumentId){
+
+ if(!confirm("क्या आप इस विद्यार्थी का आवेदन Approve करना चाहते हैं और Student ID जारी करना चाहते हैं?")){
+  return;
+ }
+
+ try{
+
+  const studentRef = doc(db,"students",studentDocumentId);
+
+  const result = await runTransaction(db,async(transaction)=>{
+
+   const studentSnapshot = await transaction.get(studentRef);
+
+   if(!studentSnapshot.exists()){
+    throw new Error("विद्यार्थी का रिकॉर्ड नहीं मिला।");
+   }
+
+   const student = studentSnapshot.data();
+
+   // पहले से ID है तो वही ID सुरक्षित रखें
+   if(student.studentId && student.status==="approved"){
+    return student.studentId;
+   }
+
+   if(student.status !== "pending"){
+    throw new Error("यह आवेदन Pending नहीं है।");
+   }
+
+   const branchCode = getBranchCode(student.branch);
+
+   if(!branchCode){
+    throw new Error("विद्यार्थी की शाखा सही नहीं है।");
+   }
+
+   const year = getAdmissionYear(student);
+
+   const counterId = "MPIS" + branchCode + year;
+
+   const counterRef = doc(db,"counters",counterId);
+
+   const counterSnapshot = await transaction.get(counterRef);
+
+   const lastSerial = counterSnapshot.exists()
+    ? Number(counterSnapshot.data().lastSerial || 0)
+    : 0;
+
+   const nextSerial = lastSerial + 1;
+
+   const serialText = String(nextSerial).padStart(4,"0");
+
+   const newStudentId =
+    "MPIS" + branchCode + year + serialText;
+
+   // Counter और विद्यार्थी का रिकॉर्ड एक साथ अपडेट होंगे
+   transaction.set(counterRef,{
+    lastSerial:nextSerial,
+    branch:student.branch,
+    year:year,
+    updatedAt:serverTimestamp()
+   });
+
+   transaction.update(studentRef,{
+    status:"approved",
+    studentId:newStudentId,
+    admissionYear:year,
+    serialNumber:nextSerial,
+    reviewedAt:serverTimestamp()
+   });
+
+   return newStudentId;
+
+  });
+
+  alert("विद्यार्थी Approved हो गया!\nStudent ID: "+result);
+
+  await loadStudents();
+
+ }catch(error){
+
+  console.error(error);
+
+  alert("Approval नहीं हुआ: "+error.message);
+
+ }
+
+}
+
+
+/* REJECT STUDENT */
+
+async function rejectStudent(id){
+
+ if(!confirm("क्या आप इस विद्यार्थी का आवेदन Reject करना चाहते हैं?")){
+  return;
+ }
+
+ try{
+
+  await updateDoc(doc(db,"students",id),{
+   status:"rejected",
+   reviewedAt:serverTimestamp()
+  });
+
+  alert("विद्यार्थी का आवेदन Reject कर दिया गया।");
+
+  await loadStudents();
+
+ }catch(error){
+
+  console.error(error);
+  alert("Update नहीं हुआ। Firebase Rules जाँचें।");
+
+ }
+
+}
+
+
+/* DISPLAY STUDENTS */
+
 function renderStudents(){
+
  const search=document.getElementById("search").value.toLowerCase();
+
  const filter=document.getElementById("filter").value;
 
  const filtered=students.filter(s=>{
+
   const matchesSearch=
    (s.name||"").toLowerCase().includes(search) ||
-   (s.phone||"").includes(search);
+   (s.phone||"").includes(search) ||
+   (s.studentId||"").toLowerCase().includes(search);
 
   const matchesFilter=filter==="all" || s.status===filter;
+
   return matchesSearch && matchesFilter;
+
  });
 
  if(!filtered.length){
@@ -223,6 +406,7 @@ function renderStudents(){
  studentList.replaceChildren();
 
  filtered.forEach(s=>{
+
   const card=document.createElement("div");
   card.className="student";
 
@@ -230,6 +414,7 @@ function renderStudents(){
   heading.textContent=s.name||"नाम उपलब्ध नहीं";
 
   const details=document.createElement("p");
+
   details.textContent=
    "ब्रांच: "+(s.branch||"-")+
    " | कक्षा: "+(s.class||"-")+
@@ -241,7 +426,18 @@ function renderStudents(){
 
   card.append(heading,details,status);
 
+  if(s.studentId){
+
+   const idBox=document.createElement("p");
+   idBox.className="student-id";
+   idBox.textContent="Student ID: "+s.studentId;
+
+   card.append(idBox);
+
+  }
+
   if(s.status==="pending"){
+
    const actions=document.createElement("div");
    actions.className="actions";
 
@@ -249,44 +445,32 @@ function renderStudents(){
    approve.className="green";
    approve.textContent="Approve";
 
-   approve.onclick=()=>changeStatus(s.id,"approved");
+   approve.onclick=()=>approveStudent(s.id);
 
    const reject=document.createElement("button");
    reject.className="red";
    reject.textContent="Reject";
 
-   reject.onclick=()=>changeStatus(s.id,"rejected");
+   reject.onclick=()=>rejectStudent(s.id);
 
    actions.append(approve,reject);
    card.append(actions);
+
   }
 
   studentList.append(card);
+
  });
+
 }
 
-async function changeStatus(id,status){
- const action=status==="approved"?"Approve":"Reject";
 
- if(!confirm("क्या आप यह आवेदन "+action+" करना चाहते हैं?"))return;
-
- try{
-  await updateDoc(doc(db,"students",id),{
-   status:status,
-   reviewedAt:serverTimestamp()
-  });
-
-  alert("विद्यार्थी का Status अपडेट हो गया।");
-  await loadStudents();
-
- }catch(error){
-  console.error(error);
-  alert("Update नहीं हुआ। Firebase Rules जाँचें।");
- }
-}
+/* SEARCH AND FILTER */
 
 document.getElementById("search").addEventListener("input",renderStudents);
+
 document.getElementById("filter").addEventListener("change",renderStudents);
+
 document.getElementById("refreshBtn").addEventListener("click",loadStudents);
 
 document.getElementById("logoutBtn").addEventListener("click",()=>{

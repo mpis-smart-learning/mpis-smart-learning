@@ -17,11 +17,10 @@ button{background:#123d75;color:white;border:0;font-size:16px}
 <body>
 <div class="box">
 <h2>MPIS SMART LEARNING</h2>
-<p>Student Login Portal</p>
+<p>विद्यार्थी लॉगिन</p>
 <form id="loginForm">
-<input type="tel" id="mobile" placeholder="Mobile Number" pattern="[0-9]{10}" maxlength="10" required>
-<input type="email" id="email" placeholder="Gmail Address" required>
-<input type="password" id="password" placeholder="Password" required>
+<input type="tel" id="mobile" placeholder="10 अंकों का मोबाइल नंबर" pattern="[0-9]{10}" maxlength="10" required>
+<input type="password" id="password" placeholder="पासवर्ड" required>
 <button type="submit">Login</button>
 </form>
 <p id="message"></p>
@@ -30,7 +29,7 @@ button{background:#123d75;color:white;border:0;font-size:16px}
 document.getElementById("loginForm").addEventListener("submit",function(e){
 e.preventDefault();
 document.getElementById("message").textContent=
-"Login सुविधा अभी तैयार की जा रही है।";
+"Login सुविधा तैयार की जा रही है।";
 });
 </script>
 </body>

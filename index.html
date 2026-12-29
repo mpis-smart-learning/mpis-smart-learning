@@ -1,200 +1,74 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MPIS SMART LEARNING</title>
-
 <style>
-:root {
-  --primary:#0f3d7a;
-  --dark:#092752;
-  --accent:#f59e0b;
-  --bg:#f1f5f9;
-  --text:#1e293b;
-  --muted:#64748b;
-  --border:#cbd5e1;
-}
+:root{--primary:#0f3d7a;--dark:#092752;--bg:#f1f5f9}
 *{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,"Segoe UI",sans-serif;
-  background:var(--bg);
-  color:var(--text);
-}
-header{
-  background:linear-gradient(135deg,var(--dark),var(--primary));
-  color:white;
-  text-align:center;
-  padding:25px 12px;
-}
-header h1{margin:0;font-size:27px}
-header p{margin:7px 0}
-.brand{
-  display:inline-block;
-  background:#ffffff25;
-  border:1px solid #ffffff70;
-  padding:6px 18px;
-  border-radius:25px;
-  font-weight:bold;
-}
-nav{
-  display:flex;
-  overflow-x:auto;
-  gap:7px;
-  padding:10px;
-  background:white;
-  position:sticky;
-  top:0;
-  z-index:5;
-}
-nav button{
-  border:0;
-  padding:11px 15px;
-  border-radius:8px;
-  background:#eaf0f8;
-  color:var(--primary);
-  font-weight:bold;
-  white-space:nowrap;
-}
-nav button.active{
-  background:var(--primary);
-  color:white;
-}
-main{
-  max-width:950px;
-  margin:20px auto;
-  padding:0 13px 35px;
-}
-.card{
-  background:white;
-  border:1px solid #e2e8f0;
-  border-radius:13px;
-  padding:20px;
-  margin-bottom:17px;
-  box-shadow:0 2px 10px #00000008;
-}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#1e293b}
+header{background:linear-gradient(135deg,var(--dark),var(--primary));color:white;text-align:center;padding:25px 12px}
+header h1{margin:0;font-size:25px}
+.brand{display:inline-block;background:#ffffff25;border:1px solid #ffffff70;padding:7px 18px;border-radius:25px;font-weight:bold}
+nav{display:flex;overflow-x:auto;gap:7px;padding:10px;background:white;position:sticky;top:0}
+nav button{border:0;padding:11px 15px;border-radius:8px;background:#eaf0f8;color:var(--primary);font-weight:bold;white-space:nowrap}
+nav button.active{background:var(--primary);color:white}
+main{max-width:950px;margin:20px auto;padding:0 13px 35px}
+.card{background:white;border:1px solid #e2e8f0;border-radius:13px;padding:20px;margin-bottom:17px;box-shadow:0 2px 10px #00000008}
 h2{color:var(--primary);margin-top:0}
-.subtext{color:var(--muted);font-size:14px}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:13px;
-}
-label{
-  display:block;
-  font-weight:bold;
-  font-size:14px;
-  margin-bottom:5px;
-}
-input,select{
-  width:100%;
-  padding:12px;
-  border:1px solid var(--border);
-  border-radius:8px;
-  font-size:15px;
-  background:white;
-}
-.btn{
-  border:0;
-  border-radius:8px;
-  padding:12px 17px;
-  background:var(--primary);
-  color:white;
-  font-weight:bold;
-  cursor:pointer;
-}
-.submit{
-  width:100%;
-  margin-top:17px;
-  font-size:16px;
-}
-button:disabled{opacity:.6;cursor:not-allowed}
-.message{
-  display:none;
-  margin-top:13px;
-  padding:12px;
-  border-radius:8px;
-  font-weight:bold;
-}
+.subtext{color:#64748b;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
+label{display:block;font-weight:bold;font-size:14px;margin-bottom:5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+.btn{border:0;border-radius:8px;padding:12px 17px;background:var(--primary);color:white;font-weight:bold;cursor:pointer}
+.submit{width:100%;margin-top:17px;font-size:16px}
+button:disabled{opacity:.6}
+.message{display:none;margin-top:13px;padding:12px;border-radius:8px;font-weight:bold}
 .success{display:block;background:#dcfce7;color:#166534}
 .error{display:block;background:#fee2e2;color:#991b1b}
-.features{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
-  gap:12px;
-}
-.feature{
-  text-align:center;
-  background:#f8fafc;
-  border:1px solid #e2e8f0;
-  padding:17px;
-  border-radius:10px;
-}
+.notice{background:#fff7ed;border:1px solid #fed7aa;padding:13px;border-radius:9px;color:#9a3412}
+.credentials{display:none;background:#ecfdf5;border:2px solid #16a34a;padding:16px;border-radius:10px;margin-top:15px}
+.credentials h3{color:#166534}
+.credential-value{background:white;padding:12px;border-radius:7px;font-weight:bold;font-size:18px;overflow-wrap:anywhere;margin:8px 0}
+.copybtn{background:#166534;color:white;border:0;padding:10px;border-radius:7px}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.feature{text-align:center;background:#f8fafc;border:1px solid #e2e8f0;padding:17px;border-radius:10px}
 .feature .emoji{font-size:27px}
 .section{display:none}
 .section.active{display:block}
-.item{
-  padding:15px;
-  border:1px solid #e2e8f0;
-  border-radius:10px;
-  margin:10px 0;
-  background:#fff;
-}
-.notice{
-  background:#fff7ed;
-  border:1px solid #fed7aa;
-  padding:13px;
-  border-radius:9px;
-  color:#9a3412;
-}
-footer{
-  background:white;
-  text-align:center;
-  padding:20px;
-  color:var(--muted);
-  font-size:13px;
-}
+footer{background:white;text-align:center;padding:20px;color:#64748b;font-size:13px}
 </style>
 </head>
-
 <body>
 
 <header>
-  <h1>MP INTERNATIONAL SCHOOL</h1>
-  <p>Mohit Patel Education Society • MPIS Group</p>
-  <div class="brand">MPIS SMART LEARNING</div>
-  <p>शिक्षा • संस्कार • अनुशासन</p>
+<h1>MP INTERNATIONAL SCHOOL</h1>
+<p>Mohit Patel Education Society • MPIS Group</p>
+<div class="brand">MPIS SMART LEARNING</div>
+<p>शिक्षा • संस्कार • अनुशासन</p>
 </header>
 
 <nav>
-  <button class="active" onclick="showTab('home',this)">🏠 Registration</button>
-  <button onclick="showTab('videos',this)">🎥 Study Videos</button>
-  <button onclick="showTab('live',this)">👨‍🏫 Live Classes</button>
-  <button onclick="showTab('homework',this)">📝 Notes</button>
+<button class="active" onclick="showTab('home',this)">🏠 Registration</button>
+<button onclick="showTab('videos',this)">🎥 Study Videos</button>
+<button onclick="showTab('live',this)">👨‍🏫 Live Classes</button>
+<button onclick="showTab('homework',this)">📝 Notes</button>
 </nav>
 
 <main>
-
 <section id="home" class="section active">
-
 <div class="card">
 <h2>विद्यार्थी ऑनलाइन रजिस्ट्रेशन</h2>
-<p class="subtext">
-अपनी जानकारी भरकर MPIS SMART LEARNING में रजिस्ट्रेशन करें।
-आपका आवेदन Director की जाँच के लिए भेजा जाएगा।
-</p>
+<p class="subtext">जानकारी भरें। Registration के बाद Student ID और Temporary Password मिलेगा। Login Director की Approval के बाद ही खुलेगा।</p>
 
 <form id="registrationForm">
-
 <div class="grid">
-
 <div>
 <label>विद्यार्थी का पूरा नाम *</label>
-<input id="studentName" maxlength="80" required
-placeholder="विद्यार्थी का नाम">
+<input id="studentName" maxlength="80" required placeholder="विद्यार्थी का नाम">
 </div>
-
 <div>
 <label>ब्रांच चुनें *</label>
 <select id="studentBranch" required>
@@ -205,216 +79,240 @@ placeholder="विद्यार्थी का नाम">
 <option value="Hinoti">Hinoti</option>
 </select>
 </div>
-
 <div>
 <label>कक्षा चुनें *</label>
 <select id="studentClass" required>
 <option value="">कक्षा चुनें</option>
-<option>Nursery</option>
-<option>LKG</option>
-<option>UKG</option>
-<option>Class 1</option>
-<option>Class 2</option>
-<option>Class 3</option>
-<option>Class 4</option>
-<option>Class 5</option>
-<option>Class 6</option>
-<option>Class 7</option>
-<option>Class 8</option>
+<option>Nursery</option><option>LKG</option><option>UKG</option>
+<option>Class 1</option><option>Class 2</option>
+<option>Class 3</option><option>Class 4</option>
+<option>Class 5</option><option>Class 6</option>
+<option>Class 7</option><option>Class 8</option>
 </select>
 </div>
-
 <div>
 <label>मोबाइल नंबर *</label>
-<input id="studentPhone" type="tel"
-inputmode="numeric" maxlength="10"
-pattern="[0-9]{10}" required
-placeholder="10 अंकों का मोबाइल नंबर">
+<input id="studentPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required placeholder="10 अंकों का मोबाइल नंबर">
 </div>
-
 </div>
-
-<button class="btn submit" id="submitBtn" type="submit">
-Registration Submit करें
-</button>
-
+<button class="btn submit" id="submitBtn" type="submit">Registration Submit करें</button>
 </form>
 
 <div id="message" class="message" role="status"></div>
+
+<div id="credentials" class="credentials">
+<h3>🎉 Registration सफल!</h3>
+<p>आपकी Student ID और Temporary Password नीचे दिए गए हैं। इन्हें सुरक्षित रखें।</p>
+<label>आपकी Student ID</label>
+<div id="showStudentId" class="credential-value"></div>
+<label>आपका Temporary Password</label>
+<div id="showPassword" class="credential-value"></div>
+<button class="copybtn" id="copyCredentials" type="button">ID और Password Copy करें</button>
+<p><b>स्थिति: Pending Approval</b></p>
+<p>Director की मंजूरी मिलने के बाद ही Login कर सकेंगे।</p>
+</div>
 </div>
 
 <div class="card">
 <h2>हमारी सुविधाएँ</h2>
 <div class="features">
-<div class="feature">
-<div class="emoji">📚</div>
-<h3>Online Study</h3>
-<p>कक्षा अनुसार पढ़ाई</p>
-</div>
-<div class="feature">
-<div class="emoji">🎥</div>
-<h3>Study Videos</h3>
-<p>रिकॉर्डेड वीडियो</p>
-</div>
-<div class="feature">
-<div class="emoji">📝</div>
-<h3>Notes & Homework</h3>
-<p>नोट्स और वर्कशीट</p>
-</div>
-<div class="feature">
-<div class="emoji">👨‍🏫</div>
-<h3>Live Classes</h3>
-<p>ऑनलाइन कक्षाएँ</p>
+<div class="feature"><div class="emoji">📚</div><h3>Online Study</h3><p>कक्षा अनुसार पढ़ाई</p></div>
+<div class="feature"><div class="emoji">🎥</div><h3>Study Videos</h3><p>रिकॉर्डेड वीडियो</p></div>
+<div class="feature"><div class="emoji">📝</div><h3>Notes & Homework</h3><p>नोट्स और वर्कशीट</p></div>
+<div class="feature"><div class="emoji">👨‍🏫</div><h3>Live Classes</h3><p>ऑनलाइन कक्षाएँ</p></div>
 </div>
 </div>
-</div>
-
 </section>
 
 <section id="videos" class="section">
-<div class="card">
-<h2>🎥 Study Videos</h2>
-<div class="notice">
-अभी Study Videos की सुविधा तैयार की जा रही है।
-Director द्वारा सामग्री उपलब्ध कराने और विद्यार्थी Login शुरू होने के बाद
-कक्षा अनुसार वीडियो दिखाए जाएँगे।
-</div>
-</div>
+<div class="card"><h2>🎥 Study Videos</h2><div class="notice">Director की Approval और Login शुरू होने के बाद कक्षा अनुसार वीडियो दिखाए जाएँगे।</div></div>
 </section>
-
 <section id="live" class="section">
-<div class="card">
-<h2>👨‍🏫 Live Classes</h2>
-<div class="notice">
-Live Classes का समय और Meeting Link जल्द उपलब्ध कराया जाएगा।
-</div>
-</div>
+<div class="card"><h2>👨‍🏫 Live Classes</h2><div class="notice">Live Classes का समय और Meeting Link जल्द उपलब्ध होगा।</div></div>
 </section>
-
 <section id="homework" class="section">
-<div class="card">
-<h2>📝 Notes & Homework</h2>
-<div class="notice">
-कक्षा अनुसार Notes और Homework PDF जल्द उपलब्ध होंगे।
-</div>
-</div>
+<div class="card"><h2>📝 Notes & Homework</h2><div class="notice">कक्षा अनुसार Notes और Homework जल्द उपलब्ध होंगे।</div></div>
 </section>
-
 </main>
 
-<footer>
-© 2026 MPIS GROUP | MP INTERNATIONAL SCHOOL
-<br>MPIS SMART LEARNING
-</footer>
+<footer>© 2026 MPIS GROUP | MP INTERNATIONAL SCHOOL<br>MPIS SMART LEARNING</footer>
 
 <script type="module">
-
-import { initializeApp }
+import {initializeApp}
 from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 
 import {
-  getFirestore,
-  collection,
-  addDoc,
-  serverTimestamp
-}
-from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+ getAuth,createUserWithEmailAndPassword,
+ signOut,deleteUser
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-// MPIS Firebase Configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
-  authDomain: "mpis-smart-learning.firebaseapp.com",
-  projectId: "mpis-smart-learning",
-  storageBucket: "mpis-smart-learning.firebasestorage.app",
-  messagingSenderId: "86238703214",
-  appId: "1:86238703214:web:131128bb0b7f7c8198007f"
+import {
+ getFirestore,doc,setDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+ authDomain:"mpis-smart-learning.firebaseapp.com",
+ projectId:"mpis-smart-learning",
+ storageBucket:"mpis-smart-learning.firebasestorage.app",
+ messagingSenderId:"86238703214",
+ appId:"1:86238703214:web:131128bb0b7f7c8198007f"
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
 
-window.showTab = function(id,button){
-  document.querySelectorAll(".section")
-    .forEach(section=>section.classList.remove("active"));
-
-  document.getElementById(id).classList.add("active");
-
-  document.querySelectorAll("nav button")
-    .forEach(btn=>btn.classList.remove("active"));
-
-  button.classList.add("active");
+window.showTab=function(id,button){
+ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
 };
 
-const form = document.getElementById("registrationForm");
-const message = document.getElementById("message");
-const submitBtn = document.getElementById("submitBtn");
-
-form.addEventListener("submit",async function(event){
-
-  event.preventDefault();
-
-  const name = document.getElementById("studentName").value.trim();
-  const branch = document.getElementById("studentBranch").value;
-  const cls = document.getElementById("studentClass").value;
-  const phone = document.getElementById("studentPhone").value.trim();
-
-  if(name.length < 2){
-    showMessage("कृपया सही विद्यार्थी का नाम लिखें।",false);
-    return;
-  }
-
-  if(!/^[0-9]{10}$/.test(phone)){
-    showMessage("कृपया सही 10 अंकों का मोबाइल नंबर लिखें।",false);
-    return;
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Submit हो रहा है...";
-
-  try{
-
-    await addDoc(collection(db,"students"),{
-      name:name,
-      branch:branch,
-      class:cls,
-      phone:phone,
-      status:"pending",
-      createdAt:serverTimestamp()
-    });
-
-    form.reset();
-
-    showMessage(
-      "धन्यवाद! आपका Registration सफलतापूर्वक जमा हो गया है। Director की अनुमति के बाद आगे की जानकारी दी जाएगी।",
-      true
-    );
-
-  }catch(error){
-
-    console.error("Registration error:",error);
-
-    showMessage(
-      "Registration जमा नहीं हुआ। कृपया इंटरनेट और Firebase Security Rules जाँचें।",
-      false
-    );
-
-  }finally{
-
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Registration Submit करें";
-
-  }
-
-});
+const form=document.getElementById("registrationForm");
+const message=document.getElementById("message");
+const submitBtn=document.getElementById("submitBtn");
+const credentials=document.getElementById("credentials");
 
 function showMessage(text,success){
-  message.textContent = text;
-  message.className = success
-    ? "message success"
-    : "message error";
+ message.textContent=text;
+ message.className=success?"message success":"message error";
 }
 
-</script>
+function randomText(length){
+ const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ const values=new Uint32Array(length);
+ crypto.getRandomValues(values);
+ return Array.from(values,v=>chars[v%chars.length]).join("");
+}
 
+function makePassword(){
+ const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$";
+ const values=new Uint32Array(16);
+ crypto.getRandomValues(values);
+ return Array.from(values,v=>chars[v%chars.length]).join("");
+}
+
+function branchCode(branch){
+ return {
+  "Jhalon":"J",
+  "Sasna Kalan":"S",
+  "Somkheda":"M",
+  "Hinoti":"H"
+ }[branch];
+}
+
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const name=document.getElementById("studentName").value.trim();
+ const branch=document.getElementById("studentBranch").value;
+ const cls=document.getElementById("studentClass").value;
+ const phone=document.getElementById("studentPhone").value.trim();
+
+ if(name.length<2){
+  showMessage("कृपया सही नाम लिखें।",false);
+  return;
+ }
+
+ if(!/^[0-9]{10}$/.test(phone)){
+  showMessage("सही 10 अंकों का मोबाइल नंबर लिखें।",false);
+  return;
+ }
+
+ if(!branchCode(branch)){
+  showMessage("कृपया सही ब्रांच चुनें।",false);
+  return;
+ }
+
+ submitBtn.disabled=true;
+ submitBtn.textContent="Registration हो रहा है...";
+ credentials.style.display="none";
+
+ let createdUser=null;
+
+ try{
+  const year=new Date().getFullYear();
+  const studentId="MPIS"+branchCode(branch)+year+randomText(8);
+  const password=makePassword();
+
+  // विद्यार्थी ID से आंतरिक Login Email बनाया जाता है।
+  // विद्यार्थी को Gmail की जरूरत नहीं है।
+  const internalEmail=studentId.toLowerCase()+"@mpis-smart-learning.firebaseapp.com";
+
+  const userCredential=await createUserWithEmailAndPassword(
+   auth,internalEmail,password
+  );
+
+  createdUser=userCredential.user;
+
+  // Firestore document ID Firebase UID के बराबर रहेगा।
+  await setDoc(doc(db,"students",createdUser.uid),{
+   uid:createdUser.uid,
+   studentId:studentId,
+   name:name,
+   branch:branch,
+   class:cls,
+   phone:phone,
+   status:"pending",
+   createdAt:serverTimestamp()
+  });
+
+  await signOut(auth);
+
+  document.getElementById("showStudentId").textContent=studentId;
+  document.getElementById("showPassword").textContent=password;
+  credentials.style.display="block";
+
+  showMessage("आपका Registration सफलतापूर्वक जमा हो गया है।",true);
+  form.reset();
+
+ }catch(error){
+  console.error("Registration error:",error);
+
+  if(createdUser){
+   try{
+    await deleteUser(createdUser);
+   }catch(cleanupError){
+    console.error("Account cleanup error:",cleanupError);
+   }
+   try{await signOut(auth);}catch(e){}
+  }
+
+  let errorText="Registration नहीं हुआ। ";
+
+  if(error.code==="auth/email-already-in-use"){
+   errorText+="यह ID पहले से मौजूद है। दोबारा प्रयास करें।";
+  }else if(error.code==="auth/weak-password"){
+   errorText+="Password सुरक्षा जाँच असफल हुई।";
+  }else if(error.code==="permission-denied"){
+   errorText+="Firestore Rules में अनुमति नहीं मिली।";
+  }else{
+   errorText+=error.message||"Firebase Settings जाँचें।";
+  }
+
+  showMessage(errorText,false);
+
+ }finally{
+  submitBtn.disabled=false;
+  submitBtn.textContent="Registration Submit करें";
+ }
+});
+
+document.getElementById("copyCredentials").addEventListener("click",async()=>{
+ const text=
+  "MPIS SMART LEARNING\n"+
+  "Student ID: "+document.getElementById("showStudentId").textContent+"\n"+
+  "Temporary Password: "+document.getElementById("showPassword").textContent;
+
+ try{
+  await navigator.clipboard.writeText(text);
+  alert("Student ID और Password Copy हो गए।");
+ }catch(e){
+  alert("कृपया ID और Password का Screenshot सुरक्षित रखें।");
+ }
+});
+</script>
 </body>
 </html>

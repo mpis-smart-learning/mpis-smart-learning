@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPIS Director Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#1e293b}
+header{background:#092752;color:white;padding:20px;text-align:center}
+header h2{margin:0}
+main{max-width:1100px;margin:20px auto;padding:12px}
+.card{background:white;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #0001}
+input,button,select{padding:12px;border-radius:7px;font-size:15px}
+input,select{width:100%;border:1px solid #cbd5e1;margin:6px 0 12px}
+button{border:0;cursor:pointer;font-weight:bold}
+.primary{background:#0f3d7a;color:white}
+.green{background:#15803d;color:white}
+.red{background:#b91c1c;color:white}
+.gray{background:#64748b;color:white}
+.login{max-width:420px;margin:35px auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:15px;background:#eff6ff;border-radius:9px;text-align:center}
+.stat b{display:block;font-size:25px;color:#0f3d7a}
+.student{border:1px solid #ddd;border-radius:9px;padding:14px;margin:12px 0}
+.student h3{margin:0 0 8px;color:#0f3d7a}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1}
+.status{font-weight:bold}
+.hidden{display:none}
+#message{padding:10px;border-radius:7px;margin-top:10px}
+@media(max-width:500px){main{padding:8px}.card{padding:13px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>MP INTERNATIONAL SCHOOL</h2>
+<p>MPIS SMART LEARNING</p>
+<strong>DIRECTOR ADMIN DASHBOARD</strong>
+</header>
+
+<main>
+
+<section id="loginSection" class="card login">
+<h2>Director Login</h2>
+<p>केवल अधिकृत Director लॉगिन कर सकते हैं।</p>
+
+<form id="loginForm">
+<label>Email Address</label>
+<input id="email" type="email" required placeholder="Director Email">
+
+<label>Password</label>
+<input id="password" type="password" required placeholder="Password">
+
+<button class="primary" style="width:100%">Login करें</button>
+</form>
+<div id="loginMessage"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+
+<div class="card">
+<h2>नमस्कार, Mohit Patel</h2>
+<p>Director – MPIS Group</p>
+<button class="red" id="logoutBtn">Logout</button>
+<button class="gray" id="refreshBtn">Refresh List</button>
+</div>
+
+<div class="card">
+<h2>Student Summary</h2>
+<div class="stats">
+<div class="stat">Total<b id="total">0</b></div>
+<div class="stat">Pending<b id="pending">0</b></div>
+<div class="stat">Approved<b id="approved">0</b></div>
+<div class="stat">Rejected<b id="rejected">0</b></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Student Registration Records</h2>
+
+<input id="search" placeholder="नाम या मोबाइल नंबर खोजें">
+
+<select id="filter">
+<option value="all">सभी आवेदन</option>
+<option value="pending">Pending</option>
+<option value="approved">Approved</option>
+<option value="rejected">Rejected</option>
+</select>
+
+<div id="studentList">Loading...</div>
+</div>
+
+</section>
+</main>
+
+<script type="module">
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ getFirestore,
+ collection,
+ getDocs,
+ updateDoc,
+ doc,
+ serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+ authDomain: "mpis-smart-learning.firebaseapp.com",
+ projectId: "mpis-smart-learning",
+ storageBucket: "mpis-smart-learning.firebasestorage.app",
+ messagingSenderId: "86238703214",
+ appId: "1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+const DIRECTOR_UID = "WcOHu1Zt9pasZ3nNE15spOZrmfO2";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const loginSection = document.getElementById("loginSection");
+const dashboard = document.getElementById("dashboard");
+const loginMessage = document.getElementById("loginMessage");
+const studentList = document.getElementById("studentList");
+
+let students = [];
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ loginMessage.textContent = "Login हो रहा है...";
+
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+ }catch(error){
+  loginMessage.textContent = "Login असफल: Email या Password जाँचें।";
+ }
+});
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  loginSection.classList.remove("hidden");
+  dashboard.classList.add("hidden");
+  return;
+ }
+
+ if(user.uid !== DIRECTOR_UID){
+  await signOut(auth);
+  loginMessage.textContent = "यह Account Director के लिए अधिकृत नहीं है।";
+  return;
+ }
+
+ loginSection.classList.add("hidden");
+ dashboard.classList.remove("hidden");
+ await loadStudents();
+});
+
+async function loadStudents(){
+ studentList.textContent = "Loading...";
+
+ try{
+  const snapshot = await getDocs(collection(db,"students"));
+  students = snapshot.docs.map(item=>({
+   id:item.id,
+   ...item.data()
+  }));
+
+  updateSummary();
+  renderStudents();
+
+ }catch(error){
+  console.error(error);
+  studentList.textContent = "डेटा लोड नहीं हुआ। Firebase Rules जाँचें।";
+ }
+}
+
+function updateSummary(){
+ document.getElementById("total").textContent=students.length;
+ document.getElementById("pending").textContent=
+  students.filter(s=>s.status==="pending").length;
+ document.getElementById("approved").textContent=
+  students.filter(s=>s.status==="approved").length;
+ document.getElementById("rejected").textContent=
+  students.filter(s=>s.status==="rejected").length;
+}
+
+function renderStudents(){
+ const search=document.getElementById("search").value.toLowerCase();
+ const filter=document.getElementById("filter").value;
+
+ const filtered=students.filter(s=>{
+  const matchesSearch=
+   (s.name||"").toLowerCase().includes(search) ||
+   (s.phone||"").includes(search);
+
+  const matchesFilter=filter==="all" || s.status===filter;
+  return matchesSearch && matchesFilter;
+ });
+
+ if(!filtered.length){
+  studentList.textContent="कोई आवेदन नहीं मिला।";
+  return;
+ }
+
+ studentList.replaceChildren();
+
+ filtered.forEach(s=>{
+  const card=document.createElement("div");
+  card.className="student";
+
+  const heading=document.createElement("h3");
+  heading.textContent=s.name||"नाम उपलब्ध नहीं";
+
+  const details=document.createElement("p");
+  details.textContent=
+   "ब्रांच: "+(s.branch||"-")+
+   " | कक्षा: "+(s.class||"-")+
+   " | मोबाइल: "+(s.phone||"-");
+
+  const status=document.createElement("p");
+  status.className="status";
+  status.textContent="स्थिति: "+(s.status||"pending").toUpperCase();
+
+  card.append(heading,details,status);
+
+  if(s.status==="pending"){
+   const actions=document.createElement("div");
+   actions.className="actions";
+
+   const approve=document.createElement("button");
+   approve.className="green";
+   approve.textContent="Approve";
+
+   approve.onclick=()=>changeStatus(s.id,"approved");
+
+   const reject=document.createElement("button");
+   reject.className="red";
+   reject.textContent="Reject";
+
+   reject.onclick=()=>changeStatus(s.id,"rejected");
+
+   actions.append(approve,reject);
+   card.append(actions);
+  }
+
+  studentList.append(card);
+ });
+}
+
+async function changeStatus(id,status){
+ const action=status==="approved"?"Approve":"Reject";
+
+ if(!confirm("क्या आप यह आवेदन "+action+" करना चाहते हैं?"))return;
+
+ try{
+  await updateDoc(doc(db,"students",id),{
+   status:status,
+   reviewedAt:serverTimestamp()
+  });
+
+  alert("विद्यार्थी का Status अपडेट हो गया।");
+  await loadStudents();
+
+ }catch(error){
+  console.error(error);
+  alert("Update नहीं हुआ। Firebase Rules जाँचें।");
+ }
+}
+
+document.getElementById("search").addEventListener("input",renderStudents);
+document.getElementById("filter").addEventListener("change",renderStudents);
+document.getElementById("refreshBtn").addEventListener("click",loadStudents);
+
+document.getElementById("logoutBtn").addEventListener("click",()=>{
+ signOut(auth);
+});
+
+</script>
+</body>
+</html>

@@ -24,6 +24,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .error{color:#c62828;font-weight:bold}
 .result{background:#e8f5e9;padding:18px;border-radius:10px;text-align:center}
 .result h2{color:#167536}
+.score{font-size:32px;font-weight:bold;color:#167536}
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="card hidden" id="examListBox">
 <h3>मेरी परीक्षाएँ</h3>
-<p class="small">आपकी शाखा और कक्षा के लिए उपलब्ध परीक्षाएँ।</p>
+<p class="small">आपकी शाखा और कक्षा की परीक्षाएँ।</p>
 <div id="examList">परीक्षाएँ लोड हो रही हैं...</div>
 </div>
 
@@ -72,13 +73,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="result">
 <h2>परीक्षा परिणाम</h2>
 <h3 id="resultExam"></h3>
+<div class="score" id="resultMarks"></div>
+<p>प्राप्त अंक</p>
+<hr>
 <p>कुल अंक: <b id="resultTotal"></b></p>
-<p>प्राप्त अंक: <b id="resultMarks"></b></p>
+<p>कुल प्रश्न: <b id="resultQuestions"></b></p>
 <p>सही उत्तर: <b id="resultCorrect"></b></p>
 <p>Percentage: <b id="resultPercent"></b></p>
 <h3 id="resultStatus"></h3>
 </div>
-<button onclick="backToExams()">अन्य परीक्षा देखें</button>
+<button onclick="backToExams()">वापस परीक्षाओं में जाएँ</button>
 </div>
 
 </div>
@@ -136,6 +140,7 @@ async function login(){
   msg.innerText="कृपया 10 अंकों का सही मोबाइल नंबर डालें।";
   return;
  }
+
  if(!password){
   msg.className="error";
   msg.innerText="पासवर्ड डालें।";
@@ -171,7 +176,7 @@ async function loadStudent(){
 
   if(s.status!=="approved"){
    await auth.signOut();
-   throw new Error("आपका Registration अभी Director द्वारा Approved नहीं हुआ है।");
+   throw new Error("आपका Registration अभी Approved नहीं हुआ है।");
   }
 
   currentStudent=s;
@@ -193,6 +198,7 @@ async function loadStudent(){
 
 async function loadExams(){
  show("examListBox");
+
  const list=document.getElementById("examList");
  list.innerText="परीक्षाएँ लोड हो रही हैं...";
 
@@ -213,7 +219,9 @@ async function loadExams(){
   for(const doc of snap.docs){
    const exam=doc.data();
    const attemptId=auth.currentUser.uid+"_"+doc.id;
-   const attempt=await db.collection("examAttempts").doc(attemptId).get();
+
+   const attempt=await db.collection("examAttempts")
+    .doc(attemptId).get();
 
    const div=document.createElement("div");
    div.className="exam";
@@ -232,8 +240,8 @@ async function loadExams(){
    const button=document.createElement("button");
 
    if(attempt.exists){
-    button.textContent="परीक्षा पहले ही दी जा चुकी है";
-    button.disabled=true;
+    button.textContent="अपना Result देखें";
+    button.onclick=()=>showResult(attempt.data(),exam);
    }else{
     button.textContent="परीक्षा शुरू करें";
     button.onclick=()=>startExam(doc.id,exam);
@@ -258,9 +266,9 @@ async function startExam(examId,exam){
 
  try{
   const old=await db.collection("examAttempts").doc(attemptId).get();
+
   if(old.exists){
-   alert("आप यह परीक्षा पहले ही दे चुके हैं।");
-   await loadExams();
+   showResult(old.data(),exam);
    return;
   }
  }catch(e){
@@ -272,6 +280,7 @@ async function startExam(examId,exam){
  selectedAnswers=new Array(exam.questions.length).fill(null);
 
  document.getElementById("examTitle").innerText=exam.title||"Online Exam";
+
  document.getElementById("examInfo").innerText=
   "कुल प्रश्न: "+exam.questions.length+
   " | कुल अंक: "+(exam.totalMarks||0)+
@@ -308,6 +317,7 @@ async function startExam(examId,exam){
 
  document.getElementById("submitMsg").innerText="";
  document.getElementById("submitBtn").disabled=false;
+
  show("examBox");
  window.scrollTo(0,0);
 }
@@ -336,7 +346,7 @@ async function submitExam(){
 
  try{
   const user=auth.currentUser;
-  if(!user) throw new Error("आपका Login समाप्त हो गया है। दोबारा Login करें।");
+  if(!user) throw new Error("आपका Login समाप्त हो गया है।");
 
   const token=await user.getIdToken(true);
 
@@ -358,37 +368,60 @@ async function submitExam(){
    throw new Error(data.error||data.message||"परीक्षा Submit नहीं हुई।");
   }
 
-  let result=data.result||data;
-
-  // Server से Result में कोई field न मिले तो अपना सुरक्षित रिकॉर्ड पढ़ें।
-  if(result.marks===undefined && result.correctCount===undefined){
-   const attemptId=user.uid+"_"+currentExam.id;
-   const saved=await db.collection("examAttempts").doc(attemptId).get();
-   if(saved.exists) result=saved.data();
+  if(data.success===false){
+   throw new Error(data.error||data.message||"Server ने परीक्षा स्वीकार नहीं की।");
   }
 
-  showResult(result);
+  // Worker के वास्तविक Result fields
+  let result=data;
+
+  if(result.marksObtained===undefined){
+   const attemptId=user.uid+"_"+currentExam.id;
+   const saved=await db.collection("examAttempts").doc(attemptId).get();
+
+   if(saved.exists){
+    result=saved.data();
+   }else{
+    throw new Error("परीक्षा जमा हुई, लेकिन Result रिकॉर्ड नहीं मिला।");
+   }
+  }
+
+  showResult(result,currentExam);
 
  }catch(e){
   msg.className="error";
   msg.innerText="समस्या: "+e.message+
-   " कृपया इंटरनेट जाँचें। यदि Submit हो चुका हो तो दोबारा प्रयास करने से पहले परीक्षा सूची जाँचें।";
+   " कृपया परीक्षा सूची में Result भी जाँचें।";
+
   btn.disabled=false;
  }
 }
 
-function showResult(r){
- const marks=r.marks ?? r.obtainedMarks ?? 0;
- const total=r.totalMarks ?? currentExam.totalMarks ?? 0;
- const correct=r.correctCount ?? r.correctAnswers ?? 0;
- const percent=r.percentage ?? (total>0?(marks/total*100).toFixed(2):0);
+function showResult(r,exam){
+ currentExam=exam||currentExam;
 
- document.getElementById("resultExam").innerText=currentExam.title||"Online Exam";
+ const marks=Number(r.marksObtained ?? 0);
+ const total=Number(r.totalMarks ?? currentExam?.totalMarks ?? 0);
+ const correct=Number(r.correctCount ?? 0);
+ const questions=Number(r.totalQuestions ?? currentExam?.questions?.length ?? 0);
+ const percent=Number(r.percentage ?? (total>0?marks/total*100:0));
+
+ document.getElementById("resultExam").innerText=
+  r.examTitle||currentExam?.title||"Online Exam";
+
+ document.getElementById("resultMarks").innerText=
+  marks+" / "+total;
+
  document.getElementById("resultTotal").innerText=total;
- document.getElementById("resultMarks").innerText=marks;
+ document.getElementById("resultQuestions").innerText=questions;
  document.getElementById("resultCorrect").innerText=correct;
- document.getElementById("resultPercent").innerText=percent+"%";
- document.getElementById("resultStatus").innerText="परीक्षा सफलतापूर्वक जमा हो गई।";
+ document.getElementById("resultPercent").innerText=
+  percent.toFixed(2)+"%";
+
+ document.getElementById("resultStatus").innerText=
+  r.status==="submitted"||r.success===true
+   ?"परीक्षा सफलतापूर्वक जमा हो गई।"
+   :"Result उपलब्ध है।";
 
  show("resultBox");
  window.scrollTo(0,0);
@@ -412,6 +445,7 @@ auth.onAuthStateChanged(async user=>{
  if(user){
   await loadStudent();
  }else{
+  currentStudent=null;
   show("loginBox");
  }
 });

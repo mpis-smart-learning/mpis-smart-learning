@@ -1,216 +1,421 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MPIS Student Online Exam</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPIS SMART EXAM</title>
 <style>
-body{font-family:Arial;background:#f1f4f9;margin:0;padding:15px}
-.container{max-width:700px;margin:auto}
-.card{background:white;padding:18px;border-radius:12px;margin:15px 0;box-shadow:0 2px 8px #ddd}
-input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #bbb;border-radius:7px}
-button{background:#124b91;color:white;border:0;padding:12px 18px;border-radius:7px;margin:5px;cursor:pointer}
-.exam{border:1px solid #ddd;padding:13px;margin:12px 0;border-radius:8px}
-.option{display:block;padding:10px;border:1px solid #ddd;border-radius:7px;margin:8px 0}
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
+header{background:#123b70;color:white;padding:20px;text-align:center}
+header h2{margin:0 0 6px}
+.container{max-width:850px;margin:20px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 9px #0001}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ccd4df;border-radius:7px;font-size:16px}
+button{border:0;background:#1456a0;color:white;padding:12px 18px;border-radius:7px;font-size:16px;cursor:pointer;margin:5px 0}
+button:disabled{opacity:.5;cursor:not-allowed}
+.exam{border:1px solid #d8e0ea;padding:15px;border-radius:9px;margin:12px 0}
+.question{padding:15px 0;border-bottom:1px solid #e5e7eb}
+.option{display:block;padding:10px;margin:7px 0;background:#f3f6fa;border-radius:7px;cursor:pointer}
 .option input{width:auto;margin-right:8px}
+.small{color:#64748b;font-size:14px}
 .hidden{display:none}
+.success{color:green;font-weight:bold}
+.error{color:#c62828;font-weight:bold}
+.result{background:#e8f5e9;padding:18px;border-radius:10px;text-align:center}
+.result h2{color:#167536}
 </style>
 </head>
 <body>
+
+<header>
+<h2>MP INTERNATIONAL SCHOOL</h2>
+<div>MPIS GROUP | SMART ONLINE EXAM</div>
+</header>
+
 <div class="container">
-<h2 style="text-align:center;color:#124b91">MPIS SMART LEARNING</h2>
-<h3 style="text-align:center">ONLINE EXAM</h3>
 
 <div class="card" id="loginBox">
-<h3>Student Login</h3>
-<input id="phone" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
+<h2>विद्यार्थी Login</h2>
+<p class="small">अपना 10 अंकों का मोबाइल नंबर और पासवर्ड डालें।</p>
+<input id="mobile" type="tel" maxlength="10" placeholder="मोबाइल नंबर">
+<input id="password" type="password" placeholder="पासवर्ड">
+<button id="loginBtn" onclick="login()">Login करें</button>
 <p id="loginMsg"></p>
 </div>
 
-<div id="studentArea" class="hidden">
-<div class="card">
-<h3 id="studentName"></h3>
-<p id="studentInfo"></p>
-<button onclick="loadExams()">Refresh Exams</button>
+<div class="card hidden" id="studentBox">
+<h3>विद्यार्थी जानकारी</h3>
+<p><b>नाम:</b> <span id="studentName"></span></p>
+<p><b>मोबाइल:</b> <span id="studentMobile"></span></p>
+<p><b>शाखा:</b> <span id="studentBranch"></span></p>
+<p><b>कक्षा:</b> <span id="studentClass"></span></p>
 <button onclick="logout()">Logout</button>
 </div>
 
-<div class="card" id="examList">
-<h3>Available Exams</h3>
-<p>परीक्षा लोड हो रही है...</p>
+<div class="card hidden" id="examListBox">
+<h3>मेरी परीक्षाएँ</h3>
+<p class="small">आपकी शाखा और कक्षा के लिए उपलब्ध परीक्षाएँ।</p>
+<div id="examList">परीक्षाएँ लोड हो रही हैं...</div>
 </div>
 
-<div class="card hidden" id="examArea">
+<div class="card hidden" id="examBox">
 <h3 id="examTitle"></h3>
-<p id="examInfo"></p>
-<div id="questionArea"></div>
-<button onclick="submitExam()">Submit Exam</button>
-<p id="examMsg"></p>
+<p class="small" id="examInfo"></p>
+<div id="questions"></div>
+<button id="submitBtn" onclick="submitExam()">परीक्षा Submit करें</button>
+<button onclick="backToExams()">वापस जाएँ</button>
+<p id="submitMsg"></p>
 </div>
+
+<div class="card hidden" id="resultBox">
+<div class="result">
+<h2>परीक्षा परिणाम</h2>
+<h3 id="resultExam"></h3>
+<p>कुल अंक: <b id="resultTotal"></b></p>
+<p>प्राप्त अंक: <b id="resultMarks"></b></p>
+<p>सही उत्तर: <b id="resultCorrect"></b></p>
+<p>Percentage: <b id="resultPercent"></b></p>
+<h3 id="resultStatus"></h3>
 </div>
+<button onclick="backToExams()">अन्य परीक्षा देखें</button>
 </div>
 
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,collection,query,where,getDocs,addDoc,serverTimestamp}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+</div>
 
-const firebaseConfig={
-apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
-authDomain:"mpis-smart-learning.firebaseapp.com",
-projectId:"mpis-smart-learning",
-storageBucket:"mpis-smart-learning.firebasestorage.app",
-messagingSenderId:"86238703214",
-appId:"1:86238703214:web:131128bb0b7f7c8198007f"
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+ apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+ authDomain:"mpis-smart-learning.firebaseapp.com",
+ projectId:"mpis-smart-learning",
+ storageBucket:"mpis-smart-learning.firebasestorage.app",
+ messagingSenderId:"86238703214",
+ appId:"1:86238703214:web:131128bb0b7f7c8198007f"
 };
 
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
-const db=getFirestore(app);
+firebase.initializeApp(firebaseConfig);
 
-let student=null;
-let currentExam=null;
-let currentExamId=null;
-let busy=false;
+const auth = firebase.auth();
+const db = firebase.firestore();
 
-window.login=async()=>{
-const phone=document.getElementById("phone").value.trim();
-const password=document.getElementById("password").value;
-const msg=document.getElementById("loginMsg");
+const WORKER_URL =
+"https://mpis-exam-server.mpisgroupmp.workers.dev/submitExam";
 
-try{
-if(!/^[0-9]{10}$/.test(phone))throw new Error("10 अंकों का मोबाइल नंबर लिखें");
-await signInWithEmailAndPassword(
-auth,phone+"@mpis-smart-learning.firebaseapp.com",password
-);
-}catch(e){msg.innerText="Login Error: "+e.message;}
-};
+let currentStudent = null;
+let currentExam = null;
+let selectedAnswers = [];
 
-onAuthStateChanged(auth,async user=>{
-if(!user)return;
-try{
-const snap=await getDoc(doc(db,"students",user.uid));
-if(!snap.exists() || snap.data().status!=="approved"){
-await signOut(auth);
-alert("आपका Student Account Approved नहीं है।");
-return;
-}
-student=snap.data();
-document.getElementById("loginBox").classList.add("hidden");
-document.getElementById("studentArea").classList.remove("hidden");
-document.getElementById("studentName").innerText=student.name;
-document.getElementById("studentInfo").innerText=
-"ID: "+student.studentId+" | Branch: "+student.branch+" | Class: "+student.class;
-loadExams();
-}catch(e){alert("Student details नहीं खुल सके: "+e.message);}
-});
-
-window.loadExams=async()=>{
-const box=document.getElementById("examList");
-box.innerHTML="<h3>Available Exams</h3><p>Loading...</p>";
-try{
-const q=query(collection(db,"exams"),
-where("branch","==",student.branch),
-where("class","==",student.class),
-where("active","==",true));
-const snap=await getDocs(q);
-box.innerHTML="<h3>Available Exams</h3>";
-if(snap.empty){
-box.innerHTML+="<p>अभी कोई चालू परीक्षा उपलब्ध नहीं है।</p>";
-return;
-}
-snap.forEach(item=>{
-const e=item.data();
-const div=document.createElement("div");
-div.className="exam";
-const h=document.createElement("h4");
-h.textContent=e.title;
-const p=document.createElement("p");
-p.textContent="समय: "+e.duration+" मिनट | कुल अंक: "+e.totalMarks;
-const b=document.createElement("button");
-b.textContent="परीक्षा शुरू करें";
-b.onclick=()=>startExam(item.id,e);
-div.append(h,p,b);
-box.appendChild(div);
-});
-}catch(e){box.innerHTML="परीक्षा लोड नहीं हुई: "+e.message;}
-};
-
-function startExam(id,e){
-currentExam=e;
-currentExamId=id;
-document.getElementById("examTitle").innerText=e.title;
-document.getElementById("examInfo").innerText=
-"समय: "+e.duration+" मिनट | कुल अंक: "+e.totalMarks;
-const area=document.getElementById("questionArea");
-area.innerHTML="";
-e.questions.forEach((q,i)=>{
-const div=document.createElement("div");
-div.className="exam";
-const h=document.createElement("h4");
-h.textContent=(i+1)+". "+q.question;
-div.appendChild(h);
-q.options.forEach((option,j)=>{
-const label=document.createElement("label");
-label.className="option";
-const radio=document.createElement("input");
-radio.type="radio";
-radio.name="question_"+i;
-radio.value=String(j);
-label.append(radio,document.createTextNode(option));
-div.appendChild(label);
-});
-area.appendChild(div);
-});
-document.getElementById("examMsg").innerText="";
-document.getElementById("examArea").classList.remove("hidden");
-document.getElementById("examList").classList.add("hidden");
-window.scrollTo(0,0);
+function show(id){
+ ["loginBox","studentBox","examListBox","examBox","resultBox"]
+ .forEach(x=>document.getElementById(x).classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
 }
 
-window.submitExam=async()=>{
-if(busy)return;
-if(!currentExam)return;
-if(!confirm("क्या आप परीक्षा Submit करना चाहते हैं?"))return;
-
-busy=true;
-const msg=document.getElementById("examMsg");
-try{
-const answers=currentExam.questions.map((q,i)=>{
-const selected=document.querySelector(
-'input[name="question_'+i+'"]:checked'
-);
-return selected?Number(selected.value):-1;
-});
-
-await addDoc(collection(db,"examAttempts"),{
-examId:currentExamId,
-examTitle:currentExam.title,
-studentUid:auth.currentUser.uid,
-studentName:student.name,
-studentId:student.studentId,
-branch:student.branch,
-class:student.class,
-answers,
-status:"submitted",
-submittedAt:serverTimestamp()
-});
-
-msg.innerText="आपकी परीक्षा सफलतापूर्वक Submit हो गई है।";
-document.querySelectorAll("#questionArea input").forEach(x=>x.disabled=true);
-document.querySelector("#examArea button").disabled=true;
-}catch(e){
-msg.innerText="Submit नहीं हुआ: "+e.message;
-busy=false;
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
 }
-};
 
-window.logout=()=>signOut(auth);
+function studentEmail(mobile){
+ return mobile + "@mpis-smart-learning.firebaseapp.com";
+}
+
+async function login(){
+ const mobile=document.getElementById("mobile").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMsg");
+ const btn=document.getElementById("loginBtn");
+
+ if(!/^[0-9]{10}$/.test(mobile)){
+  msg.className="error";
+  msg.innerText="कृपया 10 अंकों का सही मोबाइल नंबर डालें।";
+  return;
+ }
+ if(!password){
+  msg.className="error";
+  msg.innerText="पासवर्ड डालें।";
+  return;
+ }
+
+ btn.disabled=true;
+ msg.innerText="Login हो रहा है...";
+
+ try{
+  await auth.signInWithEmailAndPassword(studentEmail(mobile),password);
+  await loadStudent();
+ }catch(e){
+  msg.className="error";
+  msg.innerText="Login नहीं हुआ: "+e.message;
+ }finally{
+  btn.disabled=false;
+ }
+}
+
+async function loadStudent(){
+ const user=auth.currentUser;
+ if(!user) return;
+
+ try{
+  const snap=await db.collection("students").doc(user.uid).get();
+
+  if(!snap.exists){
+   throw new Error("विद्यार्थी रिकॉर्ड नहीं मिला।");
+  }
+
+  const s=snap.data();
+
+  if(s.status!=="approved"){
+   await auth.signOut();
+   throw new Error("आपका Registration अभी Director द्वारा Approved नहीं हुआ है।");
+  }
+
+  currentStudent=s;
+
+  document.getElementById("studentName").innerText=s.name||"";
+  document.getElementById("studentMobile").innerText=s.studentId||s.phone||"";
+  document.getElementById("studentBranch").innerText=s.branch||"";
+  document.getElementById("studentClass").innerText=s.class||"";
+
+  show("studentBox");
+  await loadExams();
+
+ }catch(e){
+  document.getElementById("loginMsg").className="error";
+  document.getElementById("loginMsg").innerText=e.message;
+  show("loginBox");
+ }
+}
+
+async function loadExams(){
+ show("examListBox");
+ const list=document.getElementById("examList");
+ list.innerText="परीक्षाएँ लोड हो रही हैं...";
+
+ try{
+  const snap=await db.collection("exams")
+   .where("branch","==",currentStudent.branch)
+   .where("class","==",currentStudent.class)
+   .where("active","==",true)
+   .get();
+
+  if(snap.empty){
+   list.innerHTML="<p>अभी आपकी कक्षा के लिए कोई Active परीक्षा उपलब्ध नहीं है।</p>";
+   return;
+  }
+
+  list.innerHTML="";
+
+  for(const doc of snap.docs){
+   const exam=doc.data();
+   const attemptId=auth.currentUser.uid+"_"+doc.id;
+   const attempt=await db.collection("examAttempts").doc(attemptId).get();
+
+   const div=document.createElement("div");
+   div.className="exam";
+
+   const title=document.createElement("h3");
+   title.textContent=exam.title||"Online Exam";
+   div.appendChild(title);
+
+   const info=document.createElement("p");
+   info.className="small";
+   info.textContent="प्रश्न: "+(exam.questions||[]).length+
+    " | कुल अंक: "+(exam.totalMarks||0)+
+    " | समय: "+(exam.duration||0)+" मिनट";
+   div.appendChild(info);
+
+   const button=document.createElement("button");
+
+   if(attempt.exists){
+    button.textContent="परीक्षा पहले ही दी जा चुकी है";
+    button.disabled=true;
+   }else{
+    button.textContent="परीक्षा शुरू करें";
+    button.onclick=()=>startExam(doc.id,exam);
+   }
+
+   div.appendChild(button);
+   list.appendChild(div);
+  }
+
+ }catch(e){
+  list.innerHTML='<p class="error">परीक्षाएँ लोड नहीं हुईं: '+safe(e.message)+'</p>';
+ }
+}
+
+async function startExam(examId,exam){
+ if(!exam.questions || !exam.questions.length){
+  alert("इस परीक्षा में प्रश्न उपलब्ध नहीं हैं।");
+  return;
+ }
+
+ const attemptId=auth.currentUser.uid+"_"+examId;
+
+ try{
+  const old=await db.collection("examAttempts").doc(attemptId).get();
+  if(old.exists){
+   alert("आप यह परीक्षा पहले ही दे चुके हैं।");
+   await loadExams();
+   return;
+  }
+ }catch(e){
+  alert("परीक्षा रिकॉर्ड जाँचने में समस्या: "+e.message);
+  return;
+ }
+
+ currentExam={id:examId,...exam};
+ selectedAnswers=new Array(exam.questions.length).fill(null);
+
+ document.getElementById("examTitle").innerText=exam.title||"Online Exam";
+ document.getElementById("examInfo").innerText=
+  "कुल प्रश्न: "+exam.questions.length+
+  " | कुल अंक: "+(exam.totalMarks||0)+
+  " | समय: "+(exam.duration||0)+" मिनट";
+
+ const area=document.getElementById("questions");
+ area.innerHTML="";
+
+ exam.questions.forEach((q,i)=>{
+  const box=document.createElement("div");
+  box.className="question";
+
+  const heading=document.createElement("h3");
+  heading.textContent=(i+1)+". "+(q.question||"");
+  box.appendChild(heading);
+
+  (q.options||[]).forEach((option,j)=>{
+   const label=document.createElement("label");
+   label.className="option";
+
+   const radio=document.createElement("input");
+   radio.type="radio";
+   radio.name="question_"+i;
+   radio.value=j;
+   radio.onchange=()=>selectedAnswers[i]=j;
+
+   label.appendChild(radio);
+   label.appendChild(document.createTextNode(" "+option));
+   box.appendChild(label);
+  });
+
+  area.appendChild(box);
+ });
+
+ document.getElementById("submitMsg").innerText="";
+ document.getElementById("submitBtn").disabled=false;
+ show("examBox");
+ window.scrollTo(0,0);
+}
+
+async function submitExam(){
+ if(!currentExam) return;
+
+ const unanswered=selectedAnswers.filter(x=>x===null).length;
+
+ if(unanswered>0){
+  if(!confirm(unanswered+" प्रश्नों के उत्तर नहीं दिए गए हैं। क्या फिर भी Submit करना है?")){
+   return;
+  }
+ }
+
+ const btn=document.getElementById("submitBtn");
+ const msg=document.getElementById("submitMsg");
+
+ if(!confirm("क्या आप परीक्षा Submit करना चाहते हैं? Submit के बाद उत्तर बदल नहीं सकेंगे।")){
+  return;
+ }
+
+ btn.disabled=true;
+ msg.className="";
+ msg.innerText="उत्तर जमा हो रहे हैं... कृपया प्रतीक्षा करें।";
+
+ try{
+  const user=auth.currentUser;
+  if(!user) throw new Error("आपका Login समाप्त हो गया है। दोबारा Login करें।");
+
+  const token=await user.getIdToken(true);
+
+  const response=await fetch(WORKER_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+token
+   },
+   body:JSON.stringify({
+    examId:currentExam.id,
+    answers:selectedAnswers
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||data.message||"परीक्षा Submit नहीं हुई।");
+  }
+
+  let result=data.result||data;
+
+  // Server से Result में कोई field न मिले तो अपना सुरक्षित रिकॉर्ड पढ़ें।
+  if(result.marks===undefined && result.correctCount===undefined){
+   const attemptId=user.uid+"_"+currentExam.id;
+   const saved=await db.collection("examAttempts").doc(attemptId).get();
+   if(saved.exists) result=saved.data();
+  }
+
+  showResult(result);
+
+ }catch(e){
+  msg.className="error";
+  msg.innerText="समस्या: "+e.message+
+   " कृपया इंटरनेट जाँचें। यदि Submit हो चुका हो तो दोबारा प्रयास करने से पहले परीक्षा सूची जाँचें।";
+  btn.disabled=false;
+ }
+}
+
+function showResult(r){
+ const marks=r.marks ?? r.obtainedMarks ?? 0;
+ const total=r.totalMarks ?? currentExam.totalMarks ?? 0;
+ const correct=r.correctCount ?? r.correctAnswers ?? 0;
+ const percent=r.percentage ?? (total>0?(marks/total*100).toFixed(2):0);
+
+ document.getElementById("resultExam").innerText=currentExam.title||"Online Exam";
+ document.getElementById("resultTotal").innerText=total;
+ document.getElementById("resultMarks").innerText=marks;
+ document.getElementById("resultCorrect").innerText=correct;
+ document.getElementById("resultPercent").innerText=percent+"%";
+ document.getElementById("resultStatus").innerText="परीक्षा सफलतापूर्वक जमा हो गई।";
+
+ show("resultBox");
+ window.scrollTo(0,0);
+}
+
+function backToExams(){
+ currentExam=null;
+ loadExams();
+ window.scrollTo(0,0);
+}
+
+async function logout(){
+ await auth.signOut();
+ currentStudent=null;
+ currentExam=null;
+ show("loginBox");
+ document.getElementById("loginMsg").innerText="";
+}
+
+auth.onAuthStateChanged(async user=>{
+ if(user){
+  await loadStudent();
+ }else{
+  show("loginBox");
+ }
+});
 </script>
+
 </body>
 </html>

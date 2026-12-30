@@ -2,25 +2,21 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MPIS Online Exam Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MPIS Secure Exam Admin</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f2f5fa;margin:0;padding:15px}
+body{font-family:Arial;background:#f1f4f9;padding:15px}
 .container{max-width:700px;margin:auto}
-.card{background:white;padding:18px;border-radius:12px;margin:15px 0;box-shadow:0 2px 8px #ddd}
-h2{color:#123b70;text-align:center}
-input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:7px 0 13px;border:1px solid #bbb;border-radius:7px;font-size:15px}
-button{background:#124b91;color:white;border:0;padding:12px 17px;border-radius:7px;font-size:15px;margin:5px 3px;cursor:pointer}
-.secondary{background:#555}
-.question{border:1px solid #ddd;padding:12px;border-radius:8px;margin:12px 0}
-#dashboard{display:none}
+.card{background:white;padding:18px;margin:15px 0;border-radius:12px;box-shadow:0 2px 8px #ddd}
+input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:7px 0 13px;border:1px solid #bbb;border-radius:7px}
+button{background:#124b91;color:white;padding:12px 18px;border:0;border-radius:7px;margin:5px}
+.question{border:1px solid #ddd;padding:12px;margin:12px 0;border-radius:8px}
 </style>
 </head>
 <body>
 <div class="container">
-
-<h2>MPIS SMART LEARNING</h2>
-<h3 style="text-align:center">ONLINE EXAM ADMIN</h3>
+<h2 style="text-align:center">MPIS SMART LEARNING</h2>
+<h3 style="text-align:center">Secure Exam Admin</h3>
 
 <div class="card" id="loginBox">
 <h3>Director Login</h3>
@@ -30,12 +26,11 @@ button{background:#124b91;color:white;border:0;padding:12px 17px;border-radius:7
 <p id="loginMsg"></p>
 </div>
 
-<div id="dashboard">
+<div id="dashboard" style="display:none">
 <div class="card">
 <h3>नई परीक्षा बनाएँ</h3>
-
 <label>परीक्षा का नाम</label>
-<input id="examTitle" placeholder="जैसे Monthly Test 2027">
+<input id="examTitle" placeholder="MPIS Monthly Test">
 
 <label>Branch</label>
 <select id="branch">
@@ -61,20 +56,14 @@ button{background:#124b91;color:white;border:0;padding:12px 17px;border-radius:7
 <input id="marks" type="number" value="1" min="1">
 
 <hr>
-<h3>MCQ प्रश्न जोड़ें</h3>
+<h3>प्रश्न जोड़ें</h3>
 <div id="questions"></div>
-<button class="secondary" onclick="addQuestion()">+ प्रश्न जोड़ें</button>
+<button type="button" onclick="addQuestion()">+ प्रश्न जोड़ें</button>
 <p id="total"></p>
-<button onclick="saveExam()">परीक्षा Save करें</button>
+<button onclick="saveExam()">परीक्षा सुरक्षित Save करें</button>
 <p id="saveMsg"></p>
 </div>
-
-<div class="card">
-<h3>परीक्षा चालू करने की जानकारी</h3>
-<p>नई परीक्षा पहले बंद रहेगी। Save होने के बाद Director को Firebase में जाकर उस परीक्षा के active फील्ड को true करना होगा। विद्यार्थी परीक्षा तभी देख पाएँगे जब इसे चालू किया जाएगा।</p>
-</div>
-
-<button class="secondary" onclick="logout()">Logout</button>
+<button onclick="logout()">Logout</button>
 </div>
 </div>
 
@@ -82,7 +71,7 @@ button{background:#124b91;color:white;border:0;padding:12px 17px;border-radius:7
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,serverTimestamp}
+import {getFirestore,collection,addDoc,doc,setDoc,serverTimestamp}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
@@ -101,46 +90,45 @@ const db=getFirestore(app);
 
 window.login=async()=>{
 try{
-const e=document.getElementById("email").value.trim();
-const p=document.getElementById("password").value;
-await signInWithEmailAndPassword(auth,e,p);
-}catch(err){
-document.getElementById("loginMsg").innerText="Login नहीं हुआ: "+err.message;
+await signInWithEmailAndPassword(
+auth,
+document.getElementById("email").value.trim(),
+document.getElementById("password").value
+);
+}catch(e){
+document.getElementById("loginMsg").innerText="Login Error: "+e.message;
 }
 };
 
 onAuthStateChanged(auth,user=>{
-if(user && user.uid===DIRECTOR_UID){
-document.getElementById("loginBox").style.display="none";
-document.getElementById("dashboard").style.display="block";
-}else{
-document.getElementById("loginBox").style.display="block";
-document.getElementById("dashboard").style.display="none";
-}
+const ok=user && user.uid===DIRECTOR_UID;
+document.getElementById("loginBox").style.display=ok?"none":"block";
+document.getElementById("dashboard").style.display=ok?"block":"none";
 });
 
 window.logout=()=>signOut(auth);
 
-let questionCount=0;
+let count=0;
+
 window.addQuestion=()=>{
-questionCount++;
+count++;
 const div=document.createElement("div");
 div.className="question";
 div.innerHTML=`
-<h4>प्रश्न ${questionCount}</h4>
+<h4>प्रश्न ${count}</h4>
 <textarea class="qtext" placeholder="प्रश्न लिखें"></textarea>
 <input class="opt" placeholder="विकल्प A">
 <input class="opt" placeholder="विकल्प B">
 <input class="opt" placeholder="विकल्प C">
 <input class="opt" placeholder="विकल्प D">
-<label>सही उत्तर चुनें</label>
+<label>सही उत्तर</label>
 <select class="correct">
 <option value="0">A</option>
 <option value="1">B</option>
 <option value="2">C</option>
 <option value="3">D</option>
 </select>
-<button type="button" class="secondary remove">हटाएँ</button>`;
+<button type="button" class="remove">प्रश्न हटाएँ</button>`;
 div.querySelector(".remove").onclick=()=>{
 div.remove();updateTotal();
 };
@@ -149,8 +137,8 @@ updateTotal();
 };
 
 function updateTotal(){
-const n=document.querySelectorAll(".question").length;
-document.getElementById("total").innerText="कुल प्रश्न: "+n;
+document.getElementById("total").innerText=
+"कुल प्रश्न: "+document.querySelectorAll(".question").length;
 }
 
 window.saveExam=async()=>{
@@ -165,38 +153,58 @@ const className=document.getElementById("className").value;
 const duration=Number(document.getElementById("duration").value);
 const marks=Number(document.getElementById("marks").value);
 
-if(!title) throw new Error("परीक्षा का नाम लिखें");
-if(duration<1 || marks<1) throw new Error("समय और अंक सही भरें");
+if(!title)throw new Error("परीक्षा का नाम लिखें");
+if(duration<1 || marks<1)throw new Error("समय और अंक सही भरें");
 
 const cards=[...document.querySelectorAll(".question")];
-if(cards.length===0) throw new Error("कम से कम एक प्रश्न जोड़ें");
+if(!cards.length)throw new Error("कम से कम एक प्रश्न जोड़ें");
 
-const questions=cards.map((card,i)=>{
+const questions=[];
+const answers=[];
+
+cards.forEach((card,i)=>{
 const question=card.querySelector(".qtext").value.trim();
 const options=[...card.querySelectorAll(".opt")].map(x=>x.value.trim());
 const correct=Number(card.querySelector(".correct").value);
+
 if(!question || options.some(x=>!x))
 throw new Error("प्रश्न "+(i+1)+" के सभी विकल्प भरें");
-return {question,options,correct};
+
+questions.push({question,options});
+answers.push(correct);
 });
 
-msg.innerText="Save हो रहा है...";
-await addDoc(collection(db,"exams"),{
-title,branch,class:className,duration,marksPerQuestion:marks,
+msg.innerText="परीक्षा सुरक्षित की जा रही है...";
+
+// Public exam document contains NO correct answers.
+const examRef=await addDoc(collection(db,"exams"),{
+title,
+branch,
+class:className,
+duration,
+marksPerQuestion:marks,
 totalMarks:cards.length*marks,
-questions,active:false,
+questions,
+active:false,
 createdAt:serverTimestamp(),
 createdBy:auth.currentUser.uid
 });
 
-msg.innerText="परीक्षा सफलतापूर्वक Save हो गई! अब इसे चालू करने के लिए आगे का चरण पूरा करें।";
+// Answer key is saved in a separate Director-only collection.
+await setDoc(doc(db,"examAnswers",examRef.id),{
+examId:examRef.id,
+answers,
+createdAt:serverTimestamp()
+});
+
+msg.innerText="परीक्षा और Answer Key सुरक्षित हो गई। परीक्षा अभी बंद है।";
 document.getElementById("examTitle").value="";
 document.getElementById("questions").innerHTML="";
-questionCount=0;
+count=0;
 updateTotal();
 
-}catch(err){
-msg.innerText="त्रुटि: "+err.message;
+}catch(e){
+msg.innerText="त्रुटि: "+e.message;
 }
 };
 

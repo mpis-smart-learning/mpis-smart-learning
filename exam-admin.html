@@ -9,8 +9,11 @@ body{font-family:Arial;background:#f1f4f9;padding:15px}
 .container{max-width:700px;margin:auto}
 .card{background:white;padding:18px;margin:15px 0;border-radius:12px;box-shadow:0 2px 8px #ddd}
 input,select,textarea{width:100%;box-sizing:border-box;padding:12px;margin:7px 0 13px;border:1px solid #bbb;border-radius:7px}
-button{background:#124b91;color:white;padding:12px 18px;border:0;border-radius:7px;margin:5px}
-.question{border:1px solid #ddd;padding:12px;margin:12px 0;border-radius:8px}
+button{background:#124b91;color:white;padding:12px 18px;border:0;border-radius:7px;margin:5px;cursor:pointer}
+.question,.exam{border:1px solid #ddd;padding:12px;margin:12px 0;border-radius:8px}
+.active{color:green;font-weight:bold}
+.inactive{color:#b45309;font-weight:bold}
+.danger{background:#b91c1c}
 </style>
 </head>
 <body>
@@ -27,6 +30,7 @@ button{background:#124b91;color:white;padding:12px 18px;border:0;border-radius:7
 </div>
 
 <div id="dashboard" style="display:none">
+
 <div class="card">
 <h3>नई परीक्षा बनाएँ</h3>
 <label>परीक्षा का नाम</label>
@@ -63,16 +67,26 @@ button{background:#124b91;color:white;padding:12px 18px;border:0;border-radius:7
 <button onclick="saveExam()">परीक्षा सुरक्षित Save करें</button>
 <p id="saveMsg"></p>
 </div>
+
+<div class="card">
+<h3>सभी परीक्षाएँ</h3>
+<button onclick="loadExams()">सूची Refresh करें</button>
+<div id="examList">परीक्षा सूची लोड हो रही है...</div>
+</div>
+
 <button onclick="logout()">Logout</button>
 </div>
 </div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,doc,setDoc,serverTimestamp}
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+getFirestore,collection,addDoc,doc,setDoc,getDocs,getDoc,
+updateDoc,deleteDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
 apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
@@ -104,6 +118,7 @@ onAuthStateChanged(auth,user=>{
 const ok=user && user.uid===DIRECTOR_UID;
 document.getElementById("loginBox").style.display=ok?"none":"block";
 document.getElementById("dashboard").style.display=ok?"block":"none";
+if(ok) loadExams();
 });
 
 window.logout=()=>signOut(auth);
@@ -128,9 +143,10 @@ div.innerHTML=`
 <option value="2">C</option>
 <option value="3">D</option>
 </select>
-<button type="button" class="remove">प्रश्न हटाएँ</button>`;
+<button type="button" class="remove danger">प्रश्न हटाएँ</button>`;
 div.querySelector(".remove").onclick=()=>{
-div.remove();updateTotal();
+div.remove();
+updateTotal();
 };
 document.getElementById("questions").appendChild(div);
 updateTotal();
@@ -176,7 +192,6 @@ answers.push(correct);
 
 msg.innerText="परीक्षा सुरक्षित की जा रही है...";
 
-// Public exam document contains NO correct answers.
 const examRef=await addDoc(collection(db,"exams"),{
 title,
 branch,
@@ -190,21 +205,141 @@ createdAt:serverTimestamp(),
 createdBy:auth.currentUser.uid
 });
 
-// Answer key is saved in a separate Director-only collection.
 await setDoc(doc(db,"examAnswers",examRef.id),{
 examId:examRef.id,
 answers,
 createdAt:serverTimestamp()
 });
 
-msg.innerText="परीक्षा और Answer Key सुरक्षित हो गई। परीक्षा अभी बंद है।";
+msg.innerText="परीक्षा और Answer Key सुरक्षित हो गई। अभी Inactive है।";
+
 document.getElementById("examTitle").value="";
 document.getElementById("questions").innerHTML="";
 count=0;
 updateTotal();
+await loadExams();
 
 }catch(e){
 msg.innerText="त्रुटि: "+e.message;
+}
+};
+
+window.loadExams=async()=>{
+const box=document.getElementById("examList");
+box.innerText="लोड हो रहा है...";
+
+try{
+if(!auth.currentUser || auth.currentUser.uid!==DIRECTOR_UID)
+throw new Error("Director Login आवश्यक है");
+
+const snap=await getDocs(collection(db,"exams"));
+
+if(snap.empty){
+box.innerText="अभी कोई परीक्षा नहीं बनाई गई है।";
+return;
+}
+
+box.innerHTML="";
+
+snap.forEach(item=>{
+const exam=item.data();
+const id=item.id;
+const div=document.createElement("div");
+div.className="exam";
+
+const title=document.createElement("h3");
+title.textContent=exam.title || "बिना नाम की परीक्षा";
+
+const details=document.createElement("p");
+details.textContent=
+"Branch: "+(exam.branch||"-")+
+" | Class: "+(exam.class||"-")+
+" | प्रश्न: "+(exam.questions?.length||0);
+
+const status=document.createElement("p");
+status.className=exam.active?"active":"inactive";
+status.textContent=exam.active?"ACTIVE":"INACTIVE";
+
+const warning=document.createElement("p");
+const unsafe=(exam.questions||[]).some(q=>
+Object.prototype.hasOwnProperty.call(q,"correct")
+);
+
+if(unsafe){
+warning.textContent="चेतावनी: इस पुरानी परीक्षा में सही उत्तर प्रश्नों के साथ मौजूद हैं। इसे Active नहीं किया जा सकता।";
+warning.style.color="red";
+}
+
+const toggle=document.createElement("button");
+toggle.textContent=exam.active?"Inactive करें":"Active करें";
+toggle.disabled=unsafe && !exam.active;
+toggle.onclick=()=>toggleExam(id,exam.active);
+
+const remove=document.createElement("button");
+remove.textContent="Delete परीक्षा";
+remove.className="danger";
+remove.onclick=()=>removeExam(id);
+
+div.append(title,details,status,warning,toggle,remove);
+box.appendChild(div);
+});
+
+}catch(e){
+box.innerText="त्रुटि: "+e.message;
+}
+};
+
+window.toggleExam=async(id,isActive)=>{
+try{
+if(!auth.currentUser || auth.currentUser.uid!==DIRECTOR_UID)
+throw new Error("Director Login आवश्यक है");
+
+if(!isActive){
+const examSnap=await getDoc(doc(db,"exams",id));
+if(!examSnap.exists())throw new Error("परीक्षा नहीं मिली");
+
+const exam=examSnap.data();
+const unsafe=(exam.questions||[]).some(q=>
+Object.prototype.hasOwnProperty.call(q,"correct")
+);
+if(unsafe)throw new Error("इस पुरानी परीक्षा में सही उत्तर सार्वजनिक हैं। इसे Active न करें।");
+
+const keySnap=await getDoc(doc(db,"examAnswers",id));
+if(!keySnap.exists() || !Array.isArray(keySnap.data().answers))
+throw new Error("Answer Key नहीं मिली। परीक्षा Active नहीं की जा सकती।");
+
+if(keySnap.data().answers.length!==(exam.questions||[]).length)
+throw new Error("Answer Key और प्रश्नों की संख्या मेल नहीं खाती।");
+}
+
+await updateDoc(doc(db,"exams",id),{
+active:!isActive
+});
+
+alert(isActive?"परीक्षा Inactive हो गई।":"परीक्षा Active हो गई।");
+await loadExams();
+
+}catch(e){
+alert("त्रुटि: "+e.message);
+}
+};
+
+window.removeExam=async(id)=>{
+if(!confirm("क्या आप यह परीक्षा और इसकी Answer Key Delete करना चाहते हैं?"))
+return;
+
+try{
+if(!auth.currentUser || auth.currentUser.uid!==DIRECTOR_UID)
+throw new Error("Director Login आवश्यक है");
+
+await deleteDoc(doc(db,"exams",id));
+await deleteDoc(doc(db,"examAnswers",id));
+
+alert("परीक्षा Delete हो गई।");
+await loadExams();
+
+}catch(e){
+alert("त्रुटि: "+e.message);
 }
 };
 

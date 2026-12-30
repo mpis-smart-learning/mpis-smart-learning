@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MPIS Student Online Exam</title>
+<style>
+body{font-family:Arial;background:#f1f4f9;margin:0;padding:15px}
+.container{max-width:700px;margin:auto}
+.card{background:white;padding:18px;border-radius:12px;margin:15px 0;box-shadow:0 2px 8px #ddd}
+input{width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border:1px solid #bbb;border-radius:7px}
+button{background:#124b91;color:white;border:0;padding:12px 18px;border-radius:7px;margin:5px;cursor:pointer}
+.exam{border:1px solid #ddd;padding:13px;margin:12px 0;border-radius:8px}
+.option{display:block;padding:10px;border:1px solid #ddd;border-radius:7px;margin:8px 0}
+.option input{width:auto;margin-right:8px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+<h2 style="text-align:center;color:#124b91">MPIS SMART LEARNING</h2>
+<h3 style="text-align:center">ONLINE EXAM</h3>
+
+<div class="card" id="loginBox">
+<h3>Student Login</h3>
+<input id="phone" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="studentArea" class="hidden">
+<div class="card">
+<h3 id="studentName"></h3>
+<p id="studentInfo"></p>
+<button onclick="loadExams()">Refresh Exams</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div class="card" id="examList">
+<h3>Available Exams</h3>
+<p>परीक्षा लोड हो रही है...</p>
+</div>
+
+<div class="card hidden" id="examArea">
+<h3 id="examTitle"></h3>
+<p id="examInfo"></p>
+<div id="questionArea"></div>
+<button onclick="submitExam()">Submit Exam</button>
+<p id="examMsg"></p>
+</div>
+</div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,query,where,getDocs,addDoc,serverTimestamp}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+authDomain:"mpis-smart-learning.firebaseapp.com",
+projectId:"mpis-smart-learning",
+storageBucket:"mpis-smart-learning.firebasestorage.app",
+messagingSenderId:"86238703214",
+appId:"1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+let student=null;
+let currentExam=null;
+let currentExamId=null;
+let busy=false;
+
+window.login=async()=>{
+const phone=document.getElementById("phone").value.trim();
+const password=document.getElementById("password").value;
+const msg=document.getElementById("loginMsg");
+
+try{
+if(!/^[0-9]{10}$/.test(phone))throw new Error("10 अंकों का मोबाइल नंबर लिखें");
+await signInWithEmailAndPassword(
+auth,phone+"@mpis-smart-learning.firebaseapp.com",password
+);
+}catch(e){msg.innerText="Login Error: "+e.message;}
+};
+
+onAuthStateChanged(auth,async user=>{
+if(!user)return;
+try{
+const snap=await getDoc(doc(db,"students",user.uid));
+if(!snap.exists() || snap.data().status!=="approved"){
+await signOut(auth);
+alert("आपका Student Account Approved नहीं है।");
+return;
+}
+student=snap.data();
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("studentArea").classList.remove("hidden");
+document.getElementById("studentName").innerText=student.name;
+document.getElementById("studentInfo").innerText=
+"ID: "+student.studentId+" | Branch: "+student.branch+" | Class: "+student.class;
+loadExams();
+}catch(e){alert("Student details नहीं खुल सके: "+e.message);}
+});
+
+window.loadExams=async()=>{
+const box=document.getElementById("examList");
+box.innerHTML="<h3>Available Exams</h3><p>Loading...</p>";
+try{
+const q=query(collection(db,"exams"),
+where("branch","==",student.branch),
+where("class","==",student.class),
+where("active","==",true));
+const snap=await getDocs(q);
+box.innerHTML="<h3>Available Exams</h3>";
+if(snap.empty){
+box.innerHTML+="<p>अभी कोई चालू परीक्षा उपलब्ध नहीं है।</p>";
+return;
+}
+snap.forEach(item=>{
+const e=item.data();
+const div=document.createElement("div");
+div.className="exam";
+const h=document.createElement("h4");
+h.textContent=e.title;
+const p=document.createElement("p");
+p.textContent="समय: "+e.duration+" मिनट | कुल अंक: "+e.totalMarks;
+const b=document.createElement("button");
+b.textContent="परीक्षा शुरू करें";
+b.onclick=()=>startExam(item.id,e);
+div.append(h,p,b);
+box.appendChild(div);
+});
+}catch(e){box.innerHTML="परीक्षा लोड नहीं हुई: "+e.message;}
+};
+
+function startExam(id,e){
+currentExam=e;
+currentExamId=id;
+document.getElementById("examTitle").innerText=e.title;
+document.getElementById("examInfo").innerText=
+"समय: "+e.duration+" मिनट | कुल अंक: "+e.totalMarks;
+const area=document.getElementById("questionArea");
+area.innerHTML="";
+e.questions.forEach((q,i)=>{
+const div=document.createElement("div");
+div.className="exam";
+const h=document.createElement("h4");
+h.textContent=(i+1)+". "+q.question;
+div.appendChild(h);
+q.options.forEach((option,j)=>{
+const label=document.createElement("label");
+label.className="option";
+const radio=document.createElement("input");
+radio.type="radio";
+radio.name="question_"+i;
+radio.value=String(j);
+label.append(radio,document.createTextNode(option));
+div.appendChild(label);
+});
+area.appendChild(div);
+});
+document.getElementById("examMsg").innerText="";
+document.getElementById("examArea").classList.remove("hidden");
+document.getElementById("examList").classList.add("hidden");
+window.scrollTo(0,0);
+}
+
+window.submitExam=async()=>{
+if(busy)return;
+if(!currentExam)return;
+if(!confirm("क्या आप परीक्षा Submit करना चाहते हैं?"))return;
+
+busy=true;
+const msg=document.getElementById("examMsg");
+try{
+const answers=currentExam.questions.map((q,i)=>{
+const selected=document.querySelector(
+'input[name="question_'+i+'"]:checked'
+);
+return selected?Number(selected.value):-1;
+});
+
+await addDoc(collection(db,"examAttempts"),{
+examId:currentExamId,
+examTitle:currentExam.title,
+studentUid:auth.currentUser.uid,
+studentName:student.name,
+studentId:student.studentId,
+branch:student.branch,
+class:student.class,
+answers,
+status:"submitted",
+submittedAt:serverTimestamp()
+});
+
+msg.innerText="आपकी परीक्षा सफलतापूर्वक Submit हो गई है।";
+document.querySelectorAll("#questionArea input").forEach(x=>x.disabled=true);
+document.querySelector("#examArea button").disabled=true;
+}catch(e){
+msg.innerText="Submit नहीं हुआ: "+e.message;
+busy=false;
+}
+};
+
+window.logout=()=>signOut(auth);
+</script>
+</body>
+</html>

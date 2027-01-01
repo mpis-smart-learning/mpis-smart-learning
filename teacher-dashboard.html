@@ -1,0 +1,533 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPIS Teacher Dashboard</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial;color:#172033}
+header{background:#123b70;color:white;text-align:center;padding:18px}
+header h2{margin:0 0 6px}
+.container{max-width:950px;margin:auto;padding:12px}
+.card{background:white;padding:17px;border-radius:12px;margin:14px 0;box-shadow:0 2px 8px #0001}
+h3{color:#174b82}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 13px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+textarea{min-height:75px}
+button{background:#1557a0;color:white;border:0;padding:11px 15px;border-radius:7px;margin:4px;cursor:pointer}
+.green{background:#16834b}
+.red{background:#bd3030}
+.gray{background:#64748b}
+.tab{background:#334155}
+.item{border:1px solid #dbe3ed;border-radius:9px;padding:13px;margin:12px 0}
+.small{font-size:13px;color:#64748b}
+.hidden{display:none}
+.question{background:#f8fafc;padding:12px;margin:10px 0;border-radius:8px}
+label{font-size:14px;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>MP INTERNATIONAL SCHOOL</h2>
+<div>MPIS GROUP - TEACHER DASHBOARD</div>
+</header>
+
+<div class="container">
+
+<div class="card" id="loginBox">
+<h3>Teacher Login</h3>
+<input id="email" type="email" placeholder="Teacher Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="card">
+<h3 id="welcome">Welcome Teacher</h3>
+<p id="teacherInfo"></p>
+
+<label>School चुनें</label>
+<select id="branch" onchange="loadSection()"></select>
+
+<label>Class चुनें</label>
+<select id="className" onchange="loadSection()"></select>
+
+<button class="red" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<h3>Teacher Services</h3>
+<button class="tab" onclick="showSection('contentSection')">Study Material</button>
+<button class="tab" onclick="showSection('studentSection')">Students</button>
+<button class="tab" onclick="showSection('attemptSection')">Exam Checking</button>
+</div>
+
+<!-- CONTENT -->
+<div class="card hidden" id="contentSection">
+<h3>Study Material जोड़ें</h3>
+
+<label>Content Type</label>
+<select id="contentType">
+<option value="video">Video Lecture</option>
+<option value="live">Live Class</option>
+<option value="notes">PDF Notes</option>
+<option value="homework">Homework</option>
+<option value="assignment">Assignment</option>
+</select>
+
+<label>Title</label>
+<input id="contentTitle" placeholder="विषय / अध्याय का नाम">
+
+<label>Description</label>
+<textarea id="contentDescription" placeholder="जानकारी लिखें"></textarea>
+
+<label>Video / PDF / Live Class Link</label>
+<input id="contentUrl" placeholder="https://">
+
+<button class="green" onclick="addContent()">Publish Content</button>
+<p id="contentMsg"></p>
+</div>
+
+<!-- STUDENTS -->
+<div class="card hidden" id="studentSection">
+<h3>मेरी कक्षा के विद्यार्थी</h3>
+<button onclick="loadStudents()">Refresh Students</button>
+<div id="studentList">कक्षा चुनें।</div>
+</div>
+
+<!-- EXAM ATTEMPTS -->
+<div class="card hidden" id="attemptSection">
+<h3>विद्यार्थियों की जमा परीक्षाएँ</h3>
+<button onclick="loadAttempts()">Refresh Exams</button>
+<div id="attemptList">कक्षा चुनें।</div>
+</div>
+
+<div class="card hidden" id="checkSection">
+<h3>उत्तर जाँचें</h3>
+<div id="checkDetails"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+const firebaseConfig={
+apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+authDomain:"mpis-smart-learning.firebaseapp.com",
+projectId:"mpis-smart-learning",
+storageBucket:"mpis-smart-learning.firebasestorage.app",
+messagingSenderId:"86238703214",
+appId:"1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+let teacher=null;
+let currentAttempt=null;
+let currentExam=null;
+
+function msg(id,text,color){
+ const e=document.getElementById(id);
+ e.textContent=text;
+ if(color)e.style.color=color;
+}
+
+function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ auth.signInWithEmailAndPassword(email,password)
+ .catch(e=>msg("loginMsg",e.message,"red"));
+}
+
+auth.onAuthStateChanged(async user=>{
+ if(!user){
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  return;
+ }
+
+ try{
+  const doc=await db.collection("teachers").doc(user.uid).get();
+
+  if(!doc.exists || doc.data().status!=="active" ||
+     doc.data().role!=="teacher"){
+   await auth.signOut();
+   msg("loginMsg","आपका Teacher Account Active नहीं है।","red");
+   return;
+  }
+
+  teacher=doc.data();
+  startDashboard();
+
+ }catch(e){
+  msg("loginMsg","Login Error: "+e.message,"red");
+ }
+});
+
+function startDashboard(){
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+
+ document.getElementById("welcome").textContent=
+ "नमस्ते, "+(teacher.name||"Teacher");
+
+ document.getElementById("teacherInfo").textContent=
+ "Email: "+(teacher.email||"");
+
+ const branch=document.getElementById("branch");
+ const className=document.getElementById("className");
+
+ branch.innerHTML="";
+ className.innerHTML="";
+
+ (teacher.branches||[]).forEach(v=>{
+  let o=document.createElement("option");
+  o.value=v;o.textContent=v;branch.appendChild(o);
+ });
+
+ (teacher.classes||[]).forEach(v=>{
+  let o=document.createElement("option");
+  o.value=v;o.textContent=v;className.appendChild(o);
+ });
+
+ loadSection();
+}
+
+function selected(){
+ return {
+  branch:document.getElementById("branch").value,
+  className:document.getElementById("className").value
+ };
+}
+
+function showSection(id){
+ ["contentSection","studentSection","attemptSection","checkSection"]
+ .forEach(x=>document.getElementById(x).classList.add("hidden"));
+
+ document.getElementById(id).classList.remove("hidden");
+
+ if(id==="studentSection")loadStudents();
+ if(id==="attemptSection")loadAttempts();
+}
+
+function loadSection(){
+ if(!teacher)return;
+ document.getElementById("checkSection").classList.add("hidden");
+}
+
+async function addContent(){
+ try{
+  const {branch,className}=selected();
+
+  if(!branch || !className){
+   alert("School और Class चुनें।");return;
+  }
+
+  const title=document.getElementById("contentTitle").value.trim();
+  const url=document.getElementById("contentUrl").value.trim();
+  const description=document.getElementById("contentDescription").value.trim();
+  const type=document.getElementById("contentType").value;
+
+  if(!title){alert("Title लिखें।");return;}
+
+  if(url && !/^https:\/\/\S+/i.test(url)){
+   alert("सही HTTPS Link डालें।");return;
+  }
+
+  await db.collection("learningContent").add({
+   type:type,
+   title:title,
+   description:description,
+   url:url,
+   branch:branch,
+   class:className,
+   active:true,
+   createdBy:auth.currentUser.uid,
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  msg("contentMsg","Content सफलतापूर्वक Publish हो गया।","green");
+
+  document.getElementById("contentTitle").value="";
+  document.getElementById("contentUrl").value="";
+  document.getElementById("contentDescription").value="";
+
+ }catch(e){
+  msg("contentMsg",e.message,"red");
+ }
+}
+
+async function loadStudents(){
+ const box=document.getElementById("studentList");
+ box.textContent="Loading...";
+
+ try{
+  const {branch,className}=selected();
+
+  if(!branch || !className){
+   box.textContent="School और Class चुनें।";return;
+  }
+
+  const snap=await db.collection("students")
+   .where("branch","==",branch)
+   .where("class","==",className)
+   .get();
+
+  box.innerHTML="";
+
+  if(snap.empty){
+   box.textContent="इस कक्षा में विद्यार्थी नहीं मिले।";
+   return;
+  }
+
+  snap.forEach(doc=>{
+   const s=doc.data();
+   const div=document.createElement("div");
+   div.className="item";
+
+   const name=document.createElement("b");
+   name.textContent=s.name||"विद्यार्थी";
+
+   const details=document.createElement("p");
+   details.textContent="ID: "+(s.studentId||"-")+
+    " | Status: "+(s.status||"-");
+
+   div.append(name,details);
+   box.appendChild(div);
+  });
+
+ }catch(e){
+  box.textContent="Error: "+e.message;
+ }
+}
+
+async function loadAttempts(){
+ const box=document.getElementById("attemptList");
+ box.textContent="Loading...";
+
+ try{
+  const {branch,className}=selected();
+
+  if(!branch || !className){
+   box.textContent="School और Class चुनें।";return;
+  }
+
+  const snap=await db.collection("examAttempts")
+   .where("branch","==",branch)
+   .where("class","==",className)
+   .get();
+
+  box.innerHTML="";
+
+  if(snap.empty){
+   box.textContent="अभी कोई परीक्षा जमा नहीं हुई है।";
+   return;
+  }
+
+  snap.forEach(doc=>{
+   const a=doc.data();
+   const div=document.createElement("div");
+   div.className="item";
+
+   const name=document.createElement("b");
+   name.textContent=a.studentName||("Student UID: "+a.studentUid);
+
+   const title=document.createElement("p");
+   title.textContent="Exam: "+(a.examTitle||a.examId||"-");
+
+   const status=document.createElement("p");
+   status.textContent="Status: "+(a.status||"submitted");
+
+   const btn=document.createElement("button");
+   btn.textContent="उत्तर जाँचें";
+   btn.onclick=()=>openAttempt(doc.id,a);
+
+   div.append(name,title,status,btn);
+   box.appendChild(div);
+  });
+
+ }catch(e){
+  box.textContent="Error: "+e.message;
+ }
+}
+
+async function openAttempt(attemptId,a){
+ try{
+  currentAttempt={id:attemptId,data:a};
+
+  const examDoc=await db.collection("exams").doc(a.examId).get();
+
+  if(!examDoc.exists){
+   alert("परीक्षा का प्रश्नपत्र नहीं मिला।");
+   return;
+  }
+
+  currentExam=examDoc.data();
+
+  if(currentExam.branch!==selected().branch ||
+     currentExam.class!==selected().className){
+   alert("यह परीक्षा आपकी निर्धारित कक्षा की नहीं है।");
+   return;
+  }
+
+  renderCheck();
+  showSection("checkSection");
+
+ }catch(e){
+  alert("परीक्षा खोलने में Error: "+e.message);
+ }
+}
+
+function renderCheck(){
+ const box=document.getElementById("checkDetails");
+ box.innerHTML="";
+
+ const heading=document.createElement("h3");
+ heading.textContent=currentExam.title||"परीक्षा";
+
+ const student=document.createElement("p");
+ student.textContent="विद्यार्थी: "+
+ (currentAttempt.data.studentName||currentAttempt.data.studentUid);
+
+ box.append(heading,student);
+
+ const questions=currentExam.questions||[];
+ const answers=currentAttempt.data.answers||[];
+
+ if(!questions.length){
+  box.append("प्रश्न उपलब्ध नहीं हैं।");
+  return;
+ }
+
+ const form=document.createElement("div");
+
+ questions.forEach((q,i)=>{
+  const div=document.createElement("div");
+  div.className="question";
+
+  const question=document.createElement("b");
+  question.textContent=(i+1)+". "+q.question;
+
+  div.appendChild(question);
+
+  (q.options||[]).forEach((option,j)=>{
+   const p=document.createElement("p");
+   p.textContent=(j===Number(answers[i])?"✓ ":"")+
+    String.fromCharCode(65+j)+". "+option+
+    (j===Number(answers[i])?" (विद्यार्थी का उत्तर)":"");
+   div.appendChild(p);
+  });
+
+  const label=document.createElement("label");
+  label.textContent="इस प्रश्न के अंक";
+
+  const marks=document.createElement("input");
+  marks.type="number";
+  marks.min="0";
+  marks.max=String(Number(currentExam.marksPerQuestion||1));
+  marks.step="0.5";
+  marks.value="0";
+  marks.className="questionMarks";
+
+  div.append(label,marks);
+  form.appendChild(div);
+ });
+
+ const total=document.createElement("p");
+ total.textContent="अधिकतम कुल अंक: "+
+ Number(currentExam.totalMarks||questions.length);
+
+ const remarksLabel=document.createElement("label");
+ remarksLabel.textContent="Teacher की टिप्पणी";
+
+ const remarks=document.createElement("textarea");
+ remarks.id="remarks";
+ remarks.placeholder="विद्यार्थी के लिए टिप्पणी";
+
+ const publish=document.createElement("button");
+ publish.className="green";
+ publish.textContent="अंक Save करें और Result Publish करें";
+ publish.onclick=saveMarks;
+
+ const back=document.createElement("button");
+ back.className="gray";
+ back.textContent="वापस";
+ back.onclick=()=>showSection("attemptSection");
+
+ box.append(form,total,remarksLabel,remarks,publish,back);
+}
+
+async function saveMarks(){
+ try{
+  if(!currentAttempt || !currentExam)return;
+
+  const inputs=Array.from(
+   document.querySelectorAll(".questionMarks")
+  );
+
+  const marks=inputs.map(x=>Number(x.value));
+  const perQuestion=Number(currentExam.marksPerQuestion||1);
+  const maxTotal=Number(currentExam.totalMarks||marks.length);
+
+  if(marks.some(x=>!Number.isFinite(x)||x<0||x>perQuestion)){
+   alert("हर प्रश्न के अंक 0 से अधिकतम अंक के बीच होने चाहिए।");
+   return;
+  }
+
+  const obtained=marks.reduce((a,b)=>a+b,0);
+
+  if(obtained>maxTotal){
+   alert("प्राप्त अंक कुल अंकों से अधिक हैं।");
+   return;
+  }
+
+  if(!confirm("कुल प्राप्त अंक "+obtained+"/"+maxTotal+
+   " हैं। क्या Result Publish करें?"))return;
+
+  const percentage=maxTotal>0?
+   Math.round((obtained/maxTotal)*10000)/100:0;
+
+  await db.collection("examAttempts")
+   .doc(currentAttempt.id)
+   .update({
+    marksObtained:obtained,
+    totalMarks:maxTotal,
+    percentage:percentage,
+    teacherRemarks:document.getElementById("remarks").value,
+    checkedBy:auth.currentUser.uid,
+    checkedAt:firebase.firestore.FieldValue.serverTimestamp(),
+    resultPublished:true,
+    status:"checked"
+   });
+
+  alert("Result सफलतापूर्वक Publish हो गया।");
+  currentAttempt=null;
+  currentExam=null;
+  showSection("attemptSection");
+  loadAttempts();
+
+ }catch(e){
+  alert("Result Save Error: "+e.message);
+ }
+}
+
+function logout(){
+ auth.signOut();
+}
+</script>
+</body>
+</html>

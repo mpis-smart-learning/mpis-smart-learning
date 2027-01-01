@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -25,6 +26,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .result{background:#e8f5e9;padding:18px;border-radius:10px;text-align:center}
 .result h2{color:#167536}
 .score{font-size:32px;font-weight:bold;color:#167536}
+.waiting{background:#fff7df;padding:18px;border-radius:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -70,17 +72,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 
 <div class="card hidden" id="resultBox">
-<div class="result">
+<div id="waitingBox" class="waiting hidden">
+<h2>उत्तर जमा हो गए हैं!</h2>
+<h3>जाँच की प्रतीक्षा करें</h3>
+<p>आपके उत्तर Director या Teacher द्वारा जाँचे जाएँगे। Result Publish होने के बाद यहाँ दिखाई देगा।</p>
+</div>
+
+<div id="publishedBox" class="result hidden">
 <h2>परीक्षा परिणाम</h2>
 <h3 id="resultExam"></h3>
 <div class="score" id="resultMarks"></div>
 <p>प्राप्त अंक</p>
 <hr>
 <p>कुल अंक: <b id="resultTotal"></b></p>
-<p>कुल प्रश्न: <b id="resultQuestions"></b></p>
-<p>सही उत्तर: <b id="resultCorrect"></b></p>
 <p>Percentage: <b id="resultPercent"></b></p>
-<h3 id="resultStatus"></h3>
+<p>Teacher Remarks: <b id="resultRemarks"></b></p>
+<h3 class="success">Result Published</h3>
 </div>
 <button onclick="backToExams()">वापस परीक्षाओं में जाएँ</button>
 </div>
@@ -103,15 +110,12 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
-const auth = firebase.auth();
-const db = firebase.firestore();
+const auth=firebase.auth();
+const db=firebase.firestore();
 
-const WORKER_URL =
-"https://mpis-exam-server.mpisgroupmp.workers.dev/submitExam";
-
-let currentStudent = null;
-let currentExam = null;
-let selectedAnswers = [];
+let currentStudent=null;
+let currentExam=null;
+let selectedAnswers=[];
 
 function show(id){
  ["loginBox","studentBox","examListBox","examBox","resultBox"]
@@ -120,13 +124,17 @@ function show(id){
 }
 
 function safe(value){
- return String(value ?? "").replace(/[&<>"']/g, c => ({
+ return String(value??"").replace(/[&<>"']/g,c=>({
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
 
 function studentEmail(mobile){
- return mobile + "@mpis-smart-learning.firebaseapp.com";
+ return mobile+"@mpis-smart-learning.firebaseapp.com";
+}
+
+function getAttemptId(examId){
+ return auth.currentUser.uid+"_"+examId;
 }
 
 async function login(){
@@ -163,14 +171,12 @@ async function login(){
 
 async function loadStudent(){
  const user=auth.currentUser;
- if(!user) return;
+ if(!user)return;
 
  try{
   const snap=await db.collection("students").doc(user.uid).get();
 
-  if(!snap.exists){
-   throw new Error("विद्यार्थी रिकॉर्ड नहीं मिला।");
-  }
+  if(!snap.exists)throw new Error("विद्यार्थी रिकॉर्ड नहीं मिला।");
 
   const s=snap.data();
 
@@ -218,7 +224,7 @@ async function loadExams(){
 
   for(const doc of snap.docs){
    const exam=doc.data();
-   const attemptId=auth.currentUser.uid+"_"+doc.id;
+   const attemptId=getAttemptId(doc.id);
 
    const attempt=await db.collection("examAttempts")
     .doc(attemptId).get();
@@ -240,8 +246,15 @@ async function loadExams(){
    const button=document.createElement("button");
 
    if(attempt.exists){
-    button.textContent="अपना Result देखें";
-    button.onclick=()=>showResult(attempt.data(),exam);
+    const data=attempt.data();
+
+    if(data.resultPublished===true){
+     button.textContent="अपना Result देखें";
+     button.onclick=()=>showResult(data,exam);
+    }else{
+     button.textContent="उत्तर जमा — जाँच बाकी";
+     button.disabled=true;
+    }
    }else{
     button.textContent="परीक्षा शुरू करें";
     button.onclick=()=>startExam(doc.id,exam);
@@ -257,18 +270,22 @@ async function loadExams(){
 }
 
 async function startExam(examId,exam){
- if(!exam.questions || !exam.questions.length){
+ if(!exam.questions||!exam.questions.length){
   alert("इस परीक्षा में प्रश्न उपलब्ध नहीं हैं।");
   return;
  }
 
- const attemptId=auth.currentUser.uid+"_"+examId;
+ const attemptId=getAttemptId(examId);
 
  try{
   const old=await db.collection("examAttempts").doc(attemptId).get();
 
   if(old.exists){
-   showResult(old.data(),exam);
+   if(old.data().resultPublished===true){
+    showResult(old.data(),exam);
+   }else{
+    showWaiting();
+   }
    return;
   }
  }catch(e){
@@ -323,7 +340,7 @@ async function startExam(examId,exam){
 }
 
 async function submitExam(){
- if(!currentExam) return;
+ if(!currentExam)return;
 
  const unanswered=selectedAnswers.filter(x=>x===null).length;
 
@@ -333,12 +350,12 @@ async function submitExam(){
   }
  }
 
- const btn=document.getElementById("submitBtn");
- const msg=document.getElementById("submitMsg");
-
  if(!confirm("क्या आप परीक्षा Submit करना चाहते हैं? Submit के बाद उत्तर बदल नहीं सकेंगे।")){
   return;
  }
+
+ const btn=document.getElementById("submitBtn");
+ const msg=document.getElementById("submitMsg");
 
  btn.disabled=true;
  msg.className="";
@@ -346,82 +363,75 @@ async function submitExam(){
 
  try{
   const user=auth.currentUser;
-  if(!user) throw new Error("आपका Login समाप्त हो गया है।");
+  if(!user)throw new Error("आपका Login समाप्त हो गया है।");
 
-  const token=await user.getIdToken(true);
+  const attemptId=getAttemptId(currentExam.id);
+  const attemptRef=db.collection("examAttempts").doc(attemptId);
 
-  const response=await fetch(WORKER_URL,{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json",
-    "Authorization":"Bearer "+token
-   },
-   body:JSON.stringify({
-    examId:currentExam.id,
-    answers:selectedAnswers
-   })
-  });
+  const old=await attemptRef.get();
 
-  const data=await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error||data.message||"परीक्षा Submit नहीं हुई।");
+  if(old.exists){
+   throw new Error("इस परीक्षा का प्रयास पहले ही जमा हो चुका है।");
   }
 
-  if(data.success===false){
-   throw new Error(data.error||data.message||"Server ने परीक्षा स्वीकार नहीं की।");
-  }
+  const attemptData={
+   studentUid:user.uid,
+   studentName:currentStudent.name||"",
+   studentId:currentStudent.studentId||currentStudent.phone||"",
+   branch:currentStudent.branch,
+   class:currentStudent.class,
+   examId:currentExam.id,
+   examTitle:currentExam.title||"Online Exam",
+   answers:selectedAnswers,
+   totalQuestions:currentExam.questions.length,
+   totalMarks:Number(currentExam.totalMarks||0),
+   status:"submitted",
+   resultPublished:false,
+   createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  };
 
-  // Worker के वास्तविक Result fields
-  let result=data;
+  await attemptRef.set(attemptData);
 
-  if(result.marksObtained===undefined){
-   const attemptId=user.uid+"_"+currentExam.id;
-   const saved=await db.collection("examAttempts").doc(attemptId).get();
-
-   if(saved.exists){
-    result=saved.data();
-   }else{
-    throw new Error("परीक्षा जमा हुई, लेकिन Result रिकॉर्ड नहीं मिला।");
-   }
-  }
-
-  showResult(result,currentExam);
+  currentExam.attemptId=attemptId;
+  showWaiting();
 
  }catch(e){
   msg.className="error";
-  msg.innerText="समस्या: "+e.message+
-   " कृपया परीक्षा सूची में Result भी जाँचें।";
-
+  msg.innerText="समस्या: "+e.message;
   btn.disabled=false;
  }
 }
 
-function showResult(r,exam){
- currentExam=exam||currentExam;
+function showWaiting(){
+ document.getElementById("waitingBox").classList.remove("hidden");
+ document.getElementById("publishedBox").classList.add("hidden");
+ show("resultBox");
+ window.scrollTo(0,0);
+}
 
- const marks=Number(r.marksObtained ?? 0);
- const total=Number(r.totalMarks ?? currentExam?.totalMarks ?? 0);
- const correct=Number(r.correctCount ?? 0);
- const questions=Number(r.totalQuestions ?? currentExam?.questions?.length ?? 0);
- const percent=Number(r.percentage ?? (total>0?marks/total*100:0));
+function showResult(r,exam){
+ if(!r||r.resultPublished!==true){
+  showWaiting();
+  return;
+ }
 
  document.getElementById("resultExam").innerText=
-  r.examTitle||currentExam?.title||"Online Exam";
+  r.examTitle||exam?.title||"Online Exam";
 
  document.getElementById("resultMarks").innerText=
-  marks+" / "+total;
+  Number(r.marksObtained??0)+" / "+Number(r.totalMarks??0);
 
- document.getElementById("resultTotal").innerText=total;
- document.getElementById("resultQuestions").innerText=questions;
- document.getElementById("resultCorrect").innerText=correct;
+ document.getElementById("resultTotal").innerText=
+  Number(r.totalMarks??0);
+
  document.getElementById("resultPercent").innerText=
-  percent.toFixed(2)+"%";
+  Number(r.percentage??0).toFixed(2)+"%";
 
- document.getElementById("resultStatus").innerText=
-  r.status==="submitted"||r.success===true
-   ?"परीक्षा सफलतापूर्वक जमा हो गई।"
-   :"Result उपलब्ध है।";
+ document.getElementById("resultRemarks").innerText=
+  r.teacherRemarks||"कोई टिप्पणी नहीं";
+
+ document.getElementById("waitingBox").classList.add("hidden");
+ document.getElementById("publishedBox").classList.remove("hidden");
 
  show("resultBox");
  window.scrollTo(0,0);

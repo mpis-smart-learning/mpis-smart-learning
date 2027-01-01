@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPIS Director Exam Checking</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:#123b70;color:white;padding:18px;text-align:center}
+main{max-width:950px;margin:20px auto;padding:12px}
+.card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
+input,textarea,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+button{background:#1455a0;color:white;border:0;font-weight:bold;cursor:pointer}
+button:disabled{background:#94a3b8}
+.secondary{background:#475569}
+.question{border:1px solid #dbeafe;padding:12px;margin:12px 0;border-radius:9px}
+.answer{background:#f8fafc;padding:10px;border-radius:7px;white-space:pre-wrap}
+.small{color:#64748b;font-size:13px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>MP INTERNATIONAL SCHOOL</h2>
+<h3>MPIS SMART EXAM</h3>
+<p>Director – Manual Answer Checking</p>
+</header>
+
+<main>
+<div class="card" id="loginBox">
+<h3>Director Login</h3>
+<input id="email" type="email" placeholder="Director Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<h3>Director Dashboard</h3>
+<p id="directorName"></p>
+<button class="secondary" onclick="loadAttempts()">Refresh Submitted Exams</button>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<h3>जमा की गई परीक्षाएँ</h3>
+<div id="attemptList">Loading...</div>
+</div>
+
+<div class="card hidden" id="checkingBox">
+<h3 id="examHeading">उत्तर पुस्तिका जाँच</h3>
+<div id="studentInfo"></div>
+<div id="questions"></div>
+<label>कुल प्राप्तांक</label>
+<input id="marks" type="number" min="0" placeholder="कुल प्राप्तांक">
+<label>शिक्षक / Director टिप्पणी</label>
+<textarea id="remarks" rows="3" placeholder="टिप्पणी लिखें"></textarea>
+<button id="publishBtn" onclick="publishResult()">जाँच पूरी करें और परिणाम प्रकाशित करें</button>
+<button class="secondary" onclick="closeChecking()">वापस जाएँ</button>
+<p id="checkMsg"></p>
+</div>
+</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig={
+apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+authDomain:"mpis-smart-learning.firebaseapp.com",
+projectId:"mpis-smart-learning",
+storageBucket:"mpis-smart-learning.firebasestorage.app",
+messagingSenderId:"86238703214",
+appId:"1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.firestore();
+
+const DIRECTOR_UID="WcOHu1Zt9pasZ3nNE15spOZrmfO2";
+let selectedAttempt=null;
+let selectedExam=null;
+let questionMarks=[];
+
+auth.onAuthStateChanged(async user=>{
+ if(!user)return;
+ if(user.uid!==DIRECTOR_UID){
+  await auth.signOut();
+  document.getElementById("loginMsg").textContent="केवल Director Login कर सकते हैं।";
+  return;
+ }
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("directorName").textContent="Director: "+user.email;
+ loadAttempts();
+});
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("loginMsg");
+ try{
+  document.getElementById("loginBtn").disabled=true;
+  await auth.signInWithEmailAndPassword(email,password);
+ }catch(e){msg.textContent="Login Error: "+e.message;}
+ finally{document.getElementById("loginBtn").disabled=false;}
+}
+
+async function logout(){
+ await auth.signOut();
+ location.reload();
+}
+
+async function loadAttempts(){
+ const box=document.getElementById("attemptList");
+ box.innerHTML="Loading...";
+ try{
+  const snap=await db.collection("examAttempts").get();
+  if(snap.empty){
+   box.innerHTML="अभी कोई परीक्षा जमा नहीं हुई है।";
+   return;
+  }
+  box.innerHTML="";
+  snap.forEach(doc=>{
+   const a=doc.data();
+   const div=document.createElement("div");
+   div.className="question";
+   const status=a.resultPublished?"परिणाम प्रकाशित":"जाँच बाकी";
+   div.innerHTML="<b>"+safe(a.studentName)+"</b><br>"+
+    "कक्षा: "+safe(a.class)+" | शाखा: "+safe(a.branch)+"<br>"+
+    "परीक्षा: "+safe(a.examTitle)+"<br>"+
+    "स्थिति: "+status+"<br>"+
+    "<button type='button'>उत्तर पुस्तिका खोलें</button>";
+   div.querySelector("button").onclick=()=>openAttempt(doc.id,a);
+   box.appendChild(div);
+  });
+ }catch(e){
+  box.textContent="डेटा लोड नहीं हुआ: "+e.message;
+ }
+}
+
+async function openAttempt(id,a){
+ selectedAttempt={id,...a};
+ selectedExam=null;
+ document.getElementById("checkingBox").classList.remove("hidden");
+ document.getElementById("examHeading").textContent="उत्तर पुस्तिका: "+(a.examTitle||"परीक्षा");
+ document.getElementById("studentInfo").innerHTML=
+  "<b>विद्यार्थी:</b> "+safe(a.studentName)+
+  "<br><b>ID:</b> "+safe(a.studentId)+
+  "<br><b>शाखा:</b> "+safe(a.branch)+
+  "<br><b>कक्षा:</b> "+safe(a.class);
+ document.getElementById("questions").innerHTML="प्रश्न लोड हो रहे हैं...";
+ document.getElementById("checkMsg").textContent="";
+ document.getElementById("marks").value=a.marksObtained??"";
+ document.getElementById("remarks").value=a.teacherRemarks||"";
+ try{
+  const examDoc=await db.collection("exams").doc(a.examId).get();
+  if(!examDoc.exists)throw new Error("परीक्षा नहीं मिली");
+  selectedExam=examDoc.data();
+  renderQuestions(selectedExam.questions||[],a.answers||[]);
+ }catch(e){
+  document.getElementById("questions").textContent="प्रश्न लोड नहीं हुए: "+e.message;
+ }
+}
+
+function renderQuestions(questions,answers){
+ const box=document.getElementById("questions");
+ box.innerHTML="";
+ questionMarks=[];
+ questions.forEach((q,i)=>{
+  const answer=answers[i]??answers[String(i)]??"उत्तर उपलब्ध नहीं";
+  const div=document.createElement("div");
+  div.className="question";
+  const title=document.createElement("b");
+  title.textContent="प्रश्न "+(i+1)+": "+(q.question||q.text||"");
+  const ans=document.createElement("div");
+  ans.className="answer";
+  ans.textContent="विद्यार्थी का उत्तर: "+(typeof answer==="object"?JSON.stringify(answer):String(answer));
+  const mark=document.createElement("input");
+  mark.type="number";
+  mark.min="0";
+  mark.step="0.5";
+  mark.placeholder="इस प्रश्न के प्राप्त अंक";
+  mark.value=(selectedAttempt.questionMarks||[])[i]??"";
+  mark.oninput=updateTotal;
+  questionMarks.push(mark);
+  div.append(title,ans);
+  if(q.options&&Array.isArray(q.options)){
+   const options=document.createElement("p");
+   options.textContent="विकल्प: "+q.options.join(" | ");
+   div.appendChild(options);
+  }
+  div.appendChild(mark);
+  box.appendChild(div);
+ });
+ updateTotal();
+}
+
+function updateTotal(){
+ let total=0;
+ questionMarks.forEach(x=>total+=Number(x.value)||0);
+ document.getElementById("marks").value=total;
+}
+
+async function publishResult(){
+ if(!selectedAttempt||!selectedExam)return;
+ const total=Number(selectedExam.totalMarks||selectedAttempt.totalMarks||0);
+ const obtained=Number(document.getElementById("marks").value);
+ const msg=document.getElementById("checkMsg");
+ if(!Number.isFinite(obtained)||obtained<0||obtained>total){
+  msg.textContent="प्राप्तांक 0 से "+total+" के बीच होना चाहिए।";
+  return;
+ }
+ const btn=document.getElementById("publishBtn");
+ btn.disabled=true;
+ try{
+  const percentage=total>0?(obtained/total)*100:0;
+  await db.collection("examAttempts").doc(selectedAttempt.id).update({
+   marksObtained:obtained,
+   totalMarks:total,
+   percentage:percentage,
+   questionMarks:questionMarks.map(x=>Number(x.value)||0),
+   teacherRemarks:document.getElementById("remarks").value.trim(),
+   checkedBy:auth.currentUser.uid,
+   checkedAt:firebase.firestore.FieldValue.serverTimestamp(),
+   resultPublished:true,
+   status:"checked"
+  });
+  msg.textContent="परिणाम सफलतापूर्वक प्रकाशित हो गया!";
+  await loadAttempts();
+ }catch(e){
+  msg.textContent="परिणाम प्रकाशित नहीं हुआ: "+e.message;
+ }finally{
+  btn.disabled=false;
+ }
+}
+
+function closeChecking(){
+ document.getElementById("checkingBox").classList.add("hidden");
+ selectedAttempt=null;
+ selectedExam=null;
+}
+
+function safe(v){
+ const d=document.createElement("div");
+ d.textContent=v==null?"":String(v);
+ return d.innerHTML;
+}
+</script>
+</body>
+</html>

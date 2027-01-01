@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPIS Teacher Management</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
+header{background:#123b70;color:white;padding:20px;text-align:center}
+.container{max-width:900px;margin:20px auto;padding:12px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+h2{font-size:20px;margin-top:0;color:#123b70}
+input,select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+select[multiple]{height:130px}
+button{border:0;padding:11px 15px;border-radius:7px;color:white;background:#1557a0;font-size:14px;margin:4px;cursor:pointer}
+.green{background:#16834b}.red{background:#c0392b}.gray{background:#64748b}
+.small{font-size:13px;color:#64748b}
+.teacher{border:1px solid #dce3ed;padding:14px;border-radius:9px;margin:12px 0}
+.status{font-weight:bold;color:#16834b}
+.inactive{color:#c0392b}
+#app{display:none}
+</style>
+</head>
+<body>
+
+<header>
+<h2 style="color:white">MPIS GROUP</h2>
+<div>Teacher Management System</div>
+<div>Director Control Panel</div>
+</header>
+
+<div class="container">
+
+<div class="card" id="loginBox">
+<h2>Director Login</h2>
+<input id="loginEmail" type="email" placeholder="Director Email">
+<input id="loginPassword" type="password" placeholder="Password">
+<button onclick="directorLogin()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="app">
+
+<div class="card">
+<h2>Teacher जोड़ें</h2>
+
+<label>Teacher का नाम</label>
+<input id="name" placeholder="पूरा नाम">
+
+<label>Teacher का Email</label>
+<input id="email" type="email" placeholder="teacher@example.com">
+
+<label>नया Teacher Login Password</label>
+<input id="password" type="text" placeholder="कम से कम 6 अक्षर">
+
+<label>यदि Teacher का Firebase Account पहले से बना है, तो उसका UID यहाँ डालें (वैकल्पिक)</label>
+<input id="existingUid" placeholder="Existing Firebase UID">
+
+<p class="small">Existing UID देने पर नया Login Account नहीं बनेगा।</p>
+
+<label>School चुनें (एक या अधिक)</label>
+<select id="branches" multiple>
+<option>Jhalon</option>
+<option>Sasna Kalan</option>
+<option>Somkheda</option>
+<option>Hinoti</option>
+</select>
+<p class="small">एक से अधिक स्कूल चुनने के लिए विकल्पों को चुनें।</p>
+
+<label>कक्षाएँ चुनें (एक या अधिक)</label>
+<select id="classes" multiple>
+<option>Nursery</option>
+<option>LKG</option>
+<option>UKG</option>
+<option>1</option><option>2</option>
+<option>3</option><option>4</option>
+<option>5</option><option>6</option>
+<option>7</option><option>8</option>
+<option>9</option><option>10</option>
+<option>11</option><option>12</option>
+</select>
+
+<button class="green" onclick="addTeacher()">Teacher Add करें</button>
+<p id="addMsg"></p>
+</div>
+
+<div class="card">
+<h2>सभी Teachers</h2>
+<button onclick="loadTeachers()">Refresh List</button>
+<div id="teacherList">Loading...</div>
+</div>
+
+<button class="red" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<script>
+const firebaseConfig = {
+apiKey:"AIzaSyCv92d-q2EwyJJVtc0SA0RWLXbahFUV1K0",
+authDomain:"mpis-smart-learning.firebaseapp.com",
+projectId:"mpis-smart-learning",
+storageBucket:"mpis-smart-learning.firebasestorage.app",
+messagingSenderId:"86238703214",
+appId:"1:86238703214:web:131128bb0b7f7c8198007f"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const DIRECTOR_UID = "WcOHu1Zt9pasZ3nNE15spOZrmfO2";
+
+let secondaryApp = null;
+
+function message(id,text,color){
+ const el=document.getElementById(id);
+ el.innerText=text;
+ el.style.color=color||"#333";
+}
+
+function directorLogin(){
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+
+ auth.signInWithEmailAndPassword(email,password)
+ .catch(e=>message("loginMsg",e.message,"red"));
+}
+
+auth.onAuthStateChanged(user=>{
+ if(user && user.uid===DIRECTOR_UID){
+  document.getElementById("loginBox").style.display="none";
+  document.getElementById("app").style.display="block";
+  loadTeachers();
+ }else{
+  document.getElementById("loginBox").style.display="block";
+  document.getElementById("app").style.display="none";
+ }
+});
+
+function selectedValues(id){
+ return Array.from(document.getElementById(id).selectedOptions)
+ .map(o=>o.value);
+}
+
+async function addTeacher(){
+ try{
+  const user=auth.currentUser;
+  if(!user || user.uid!==DIRECTOR_UID){
+   alert("केवल Director अनुमति प्राप्त है।");
+   return;
+  }
+
+  const name=document.getElementById("name").value.trim();
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const existingUid=document.getElementById("existingUid").value.trim();
+  const branches=selectedValues("branches");
+  const classes=selectedValues("classes");
+
+  if(!name || !email || branches.length===0 || classes.length===0){
+   alert("नाम, Email, School और Classes भरें।");
+   return;
+  }
+
+  let uid=existingUid;
+
+  if(!uid){
+   if(password.length<6){
+    alert("Password कम से कम 6 अक्षर का होना चाहिए।");
+    return;
+   }
+
+   if(!secondaryApp){
+    secondaryApp=firebase.initializeApp(firebaseConfig,"TeacherAuth");
+   }
+
+   const result=await secondaryApp.auth()
+   .createUserWithEmailAndPassword(email,password);
+
+   uid=result.user.uid;
+   await secondaryApp.auth().signOut();
+  }
+
+  await db.collection("teachers").doc(uid).set({
+   uid:uid,
+   name:name,
+   email:email,
+   role:"teacher",
+   branches:branches,
+   classes:classes,
+   status:"active",
+   createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+   updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  message("addMsg","Teacher सफलतापूर्वक Add हो गया। UID: "+uid,"green");
+
+  document.getElementById("name").value="";
+  document.getElementById("email").value="";
+  document.getElementById("password").value="";
+  document.getElementById("existingUid").value="";
+  document.getElementById("branches").selectedIndex=-1;
+  document.getElementById("classes").selectedIndex=-1;
+
+  loadTeachers();
+
+ }catch(e){
+  message("addMsg","Error: "+e.message,"red");
+ }
+}
+
+async function loadTeachers(){
+ const box=document.getElementById("teacherList");
+ box.innerHTML="Loading...";
+
+ try{
+  const snap=await db.collection("teachers").get();
+
+  if(snap.empty){
+   box.innerHTML="अभी कोई Teacher नहीं जोड़ा गया है।";
+   return;
+  }
+
+  box.innerHTML="";
+
+  snap.forEach(doc=>{
+   const t=doc.data();
+   const div=document.createElement("div");
+   div.className="teacher";
+
+   const heading=document.createElement("h3");
+   heading.textContent=t.name||"Teacher";
+
+   const email=document.createElement("p");
+   email.textContent="Email: "+(t.email||"-");
+
+   const branch=document.createElement("p");
+   branch.textContent="School: "+(t.branches||[]).join(", ");
+
+   const classes=document.createElement("p");
+   classes.textContent="Classes: "+(t.classes||[]).join(", ");
+
+   const status=document.createElement("p");
+   status.className=t.status==="active"?"status":"inactive";
+   status.textContent="Status: "+(t.status||"unknown");
+
+   const edit=document.createElement("button");
+   edit.textContent="Edit";
+   edit.onclick=()=>editTeacher(doc.id,t);
+
+   const toggle=document.createElement("button");
+   toggle.className=t.status==="active"?"red":"green";
+   toggle.textContent=t.status==="active"?"Inactive करें":"Active करें";
+   toggle.onclick=()=>toggleTeacher(doc.id,t.status);
+
+   const del=document.createElement("button");
+   del.className="gray";
+   del.textContent="Record Delete";
+   del.onclick=()=>deleteTeacher(doc.id);
+
+   div.append(heading,email,branch,classes,status,edit,toggle,del);
+   box.appendChild(div);
+  });
+
+ }catch(e){
+  box.innerHTML="Error: "+e.message;
+ }
+}
+
+async function editTeacher(uid,t){
+ const name=prompt("Teacher का नाम:",t.name||"");
+ if(name===null)return;
+
+ const branches=prompt(
+  "School के नाम comma से लिखें:\nJhalon, Sasna Kalan, Somkheda, Hinoti",
+  (t.branches||[]).join(", ")
+ );
+ if(branches===null)return;
+
+ const classes=prompt(
+  "कक्षाएँ comma से लिखें:",
+  (t.classes||[]).join(", ")
+ );
+ if(classes===null)return;
+
+ try{
+  await db.collection("teachers").doc(uid).update({
+   name:name.trim(),
+   branches:branches.split(",").map(x=>x.trim()).filter(Boolean),
+   classes:classes.split(",").map(x=>x.trim()).filter(Boolean),
+   updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  alert("Teacher की जानकारी अपडेट हो गई।");
+  loadTeachers();
+ }catch(e){alert(e.message);}
+}
+
+async function toggleTeacher(uid,status){
+ const next=status==="active"?"inactive":"active";
+ if(!confirm("Teacher का Status "+next+" करना चाहते हैं?"))return;
+
+ try{
+  await db.collection("teachers").doc(uid).update({
+   status:next,
+   updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  loadTeachers();
+ }catch(e){alert(e.message);}
+}
+
+async function deleteTeacher(uid){
+ if(!confirm("क्या Teacher का रिकॉर्ड Delete करना चाहते हैं?"))return;
+
+ try{
+  await db.collection("teachers").doc(uid).delete();
+  alert("Teacher का रिकॉर्ड Delete हो गया।");
+  loadTeachers();
+ }catch(e){alert(e.message);}
+}
+
+function logout(){
+ auth.signOut();
+}
+</script>
+</body>
+</html>
